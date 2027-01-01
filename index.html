@@ -476,6 +476,15 @@
     /**
      * Berechnet den nächsten freien Zeitraum ab Stichtag + 1 (oder ab aktuellem Belegungsende)
      */
+    // Nur der Abreisetag = Anreisetag zählt nicht als Überschneidung
+    function overlaps(b, start, end) {
+      return (b.start < end && b.end > start) || (b.start === start && b.end === end);
+    }
+
+    function isChangeDay(list, iso) {
+      return list.length === 2 && list.some(a => a.end === iso && a.start < iso && list.some(n => n !== a && n.start === iso && n.end > iso));
+    }
+
     function findNextFreePeriod() {
       let cursor = TODAY_ISO;
       const maxChecks = 365;
@@ -821,6 +830,9 @@
               <span class="text-[10px] font-semibold truncate">${escapeHTML(b.name)}</span>
             </span>
           `;
+        } else if (isChangeDay(matches, iso)) {
+          cls = 'bg-[#e3f2fd] border-[#90caf9] text-[#01579b]';
+          label = '<span class="text-[10px] font-semibold">Wechsel</span>';
         } else if (count >= 2) {
           const miniAvatars = matches.slice(0, 2).map(b => {
             const avColor = getAvatarColorByName(b.name) || '#f57c00';
@@ -846,7 +858,7 @@
       const from = state.selectedDate;
       const to = state.selectedEnd || from;
       const selDays = daysInclusive(from, to);
-      const hits = state.bookings.filter(b => b.start <= to && b.end >= from);
+      const hits = state.bookings.filter(b => from === to ? b.start <= to && b.end >= from : overlaps(b, from, to));
       const selStatus = hits.length
         ? 'Schon gebucht: ' + hits.map(b => `${b.name} (${formatCH(b.start)} – ${formatCH(b.end)})`).join(', ')
         : 'Alles frei.';
@@ -1003,6 +1015,12 @@
       ['book-name', 'book-start', 'book-end', 'book-comment'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('input', () => {
+          const endEl = document.getElementById('book-end');
+          const startNow = document.getElementById('book-start').value;
+          if (id === 'book-start' && startNow && endEl.value < startNow) {
+            const length = daysInclusive(state.bookingDraft.start, state.bookingDraft.end) || 1;
+            endEl.value = addDays(startNow, length - 1);
+          }
           syncDraft();
           document.getElementById('preview-table-body').innerHTML = previewRowsHTML();
         });
@@ -1017,7 +1035,7 @@
           showToast('Bitte gültiges Start- und Enddatum angeben.', 'error');
           return;
         }
-        const hits = state.bookings.filter(b => b.id !== editingId && b.start <= end && b.end >= start);
+        const hits = state.bookings.filter(b => b.id !== editingId && overlaps(b, start, end));
         if (hits.length && !overlapOk) {
           openConfirmModal('Überschneidung',
             'In dieser Zeit ist schon gebucht: ' + hits.map(b => `${b.name} (${formatCH(b.start)} – ${formatCH(b.end)})`).join(', '),
@@ -1447,6 +1465,14 @@
         });
       }
     }
+
+    document.addEventListener('visibilitychange', async () => {
+      // Im Profil nicht neu laden, sonst gehen ungespeicherte Eingaben verloren
+      if (document.visibilityState !== 'visible' || !state.session || state.activeTab === 'profile') return;
+      await loadAllData();
+      if (state.activeTab !== 'book') render();
+      else document.getElementById('preview-table-body').innerHTML = previewRowsHTML();
+    });
 
     // =========================================================================
     // INITIALISIERUNG
