@@ -6,6 +6,8 @@
   <title>Riemä reservierä! – Chalet Riemä</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -186,13 +188,13 @@
   <script>
     /**
      * =========================================================================
-     * RIEMÄ RESERVIERÄ! – STATE, STORAGE & SUPABASE-READY DATA LAYER
+     * RIEMÄ RESERVIERÄ! – SUPABASE ANBINDUNG
      * =========================================================================
-     * Stichtag: 31.12.2026
      */
-    const STORAGE_KEY = 'riema_reservations_v1';
-    const USERS_STORAGE_KEY = 'riema_users_v1';
-    const CURRENT_USER_KEY = 'riema_current_user_id_v1';
+    const SUPABASE_URL = 'https://agkqzjynnyfcryknizyf.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ZMF3L36rAVxLsQjNv3Tj_w_l7Z7QIBM';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
     const TODAY_ISO = '2026-12-31';
 
     const AVATAR_COLORS = [
@@ -201,127 +203,23 @@
     ];
     const AVATAR_EMOJIS = ['', '⛷️', '🏔️', '🔥', '❄️', '🌲', '🧀', '🍷', '😎'];
 
-    const SEED_BOOKINGS = [
-      {
-        id: 'b-1',
-        name: 'Dan',
-        start: '2026-12-26',
-        end: '2027-01-02',
-        comment: 'Silvester im Chalet'
-      },
-      {
-        id: 'b-2',
-        name: 'Anna',
-        start: '2027-01-23',
-        end: '2027-01-28',
-        comment: 'Skiferien mit Freunden'
-      },
-      {
-        id: 'b-3',
-        name: 'Marcel',
-        start: '2027-02-05',
-        end: '2027-02-10',
-        comment: 'Winterwoche'
-      }
-    ];
-
-    const SEED_USERS = [
-      {
-        id: 'u-dan',
-        name: 'Dan',
-        login: 'dan@riema.ch',
-        password: 'demo',
-        role: 'admin',
-        avatarColor: '#0f9d58',
-        avatarEmoji: '⛷️'
-      },
-      {
-        id: 'u-anna',
-        name: 'Anna',
-        login: 'anna@riema.ch',
-        password: 'demo',
-        role: 'user',
-        avatarColor: '#e91e63',
-        avatarEmoji: '❄️'
-      },
-      {
-        id: 'u-marcel',
-        name: 'Marcel',
-        login: 'marcel@riema.ch',
-        password: 'demo',
-        role: 'user',
-        avatarColor: '#1a73e8',
-        avatarEmoji: ''
-      }
-    ];
-
-    /**
-     * Storage-Adapter: Kann später einfach durch Supabase-Aufrufe ersetzt werden.
-     */
-    const StorageService = {
-      loadBookings() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_BOOKINGS));
-            return structuredClone(SEED_BOOKINGS);
-          }
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) && parsed.length > 0 ? parsed : structuredClone(SEED_BOOKINGS);
-        } catch (err) {
-          console.error('Fehler beim Laden aus localStorage:', err);
-          return structuredClone(SEED_BOOKINGS);
-        }
-      },
-      saveBookings(bookings) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
-        } catch (err) {
-          console.error('Fehler beim Speichern in localStorage:', err);
-        }
-      },
-      loadUsers() {
-        try {
-          const raw = localStorage.getItem(USERS_STORAGE_KEY);
-          if (!raw) {
-            localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(SEED_USERS));
-            return structuredClone(SEED_USERS);
-          }
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) && parsed.length > 0 ? parsed : structuredClone(SEED_USERS);
-        } catch (err) {
-          console.error('Fehler beim Laden der User:', err);
-          return structuredClone(SEED_USERS);
-        }
-      },
-      saveUsers(users) {
-        try {
-          localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
-        } catch (err) {
-          console.error('Fehler beim Speichern der User:', err);
-        }
-      },
-      loadCurrentUserId() {
-        return localStorage.getItem(CURRENT_USER_KEY) || 'u-dan';
-      },
-      saveCurrentUserId(userId) {
-        localStorage.setItem(CURRENT_USER_KEY, userId);
-      }
-    };
-
-    const initialUsers = StorageService.loadUsers();
-    const initialUserId = StorageService.loadCurrentUserId();
-    const activeUserObj = initialUsers.find(u => u.id === initialUserId) || initialUsers[0];
-
     // Globaler App-State
     const state = {
+      session: null,
+      authLoading: true,
       activeTab: 'start',
-      users: initialUsers,
+      users: [],
       currentUser: {
-        ...activeUserObj,
-        isAdmin: activeUserObj.role === 'admin'
+        id: '',
+        name: 'Laden...',
+        login: '',
+        role: 'user',
+        isAdmin: false,
+        avatarColor: '#1a73e8',
+        avatarEmoji: '',
+        avatarImage: ''
       },
-      bookings: StorageService.loadBookings(),
+      bookings: [],
 
       // Kalender-State
       calendarYear: 2027,
@@ -331,7 +229,7 @@
       // Buchen-Formular-State (für Live-Vorschau & Bearbeiten-Modus)
       bookingDraft: {
         editingId: null,
-        name: activeUserObj.name,
+        name: '',
         start: '2027-01-09',
         end: '2027-01-14',
         comment: ''
@@ -345,14 +243,149 @@
       controllingYear: 2027,
 
       // Tab 7 ("Profil") Drafts für Avatar-Auswahl
-      profileDraftColor: activeUserObj.avatarColor,
-      profileDraftEmoji: activeUserObj.avatarEmoji || '',
-      profileDraftImage: activeUserObj.avatarImage || '',
-      editingUserId: null,
-      newUserDraftColor: '#0288d1',
-      newUserDraftEmoji: '',
-      newUserDraftImage: ''
+      profileDraftColor: '#1a73e8',
+      profileDraftEmoji: '',
+      profileDraftImage: '',
+      profileDraftFile: null
     };
+
+    function mapProfile(p) {
+      return {
+        id: p.id,
+        name: p.name || p.email,
+        login: p.email || '',
+        role: p.role || 'user',
+        isAdmin: p.role === 'admin',
+        avatarColor: p.avatar_color || '#1a73e8',
+        avatarEmoji: p.avatar_emoji || '',
+        avatarImage: p.avatar_url || ''
+      };
+    }
+
+    function mapReservation(r) {
+      return {
+        id: r.id,
+        userId: r.user_id,
+        name: r.name,
+        start: r.start_date,
+        end: r.end_date,
+        comment: r.comment || ''
+      };
+    }
+
+    async function loadAllData() {
+      if (!state.session) return;
+      try {
+        const [{ data: profiles, error: pErr }, { data: reservations, error: rErr }] = await Promise.all([
+          sb.from('profiles').select('*').order('name'),
+          sb.from('reservations').select('*').order('start_date')
+        ]);
+        if (pErr) throw pErr;
+        if (rErr) throw rErr;
+
+        state.users = (profiles || []).map(mapProfile);
+        state.bookings = (reservations || []).map(mapReservation);
+
+        const me = state.users.find(u => u.id === state.session.user.id);
+        if (me) {
+          state.currentUser = me;
+          state.profileDraftColor = me.avatarColor;
+          state.profileDraftEmoji = me.avatarEmoji;
+          state.profileDraftImage = me.avatarImage;
+          if (!state.bookingDraft.editingId && !state.bookingDraft.name) {
+            state.bookingDraft.name = me.name;
+          }
+        }
+        updateHeaderUserBadge();
+      } catch (err) {
+        console.error('Supabase Ladefehler:', err);
+        showToast('Fehler beim Laden der Daten: ' + (err.message || err), 'error');
+      }
+    }
+
+    function setAppChromeVisible(visible) {
+      const header = document.querySelector('header');
+      const nav = document.querySelector('nav');
+      if (header) header.classList.toggle('hidden', !visible);
+      if (nav) nav.classList.toggle('hidden', !visible);
+    }
+
+    function renderLoginView() {
+      return `
+        <div class="min-h-[82vh] flex items-center justify-center p-4 view-fade">
+          <div class="w-full max-w-md bg-white border border-[#e2e8f0] rounded-3xl shadow-card p-6 sm:p-8 space-y-6">
+            <div class="flex flex-col items-center text-center gap-3">
+              <div class="w-14 h-14 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-[#1a73e8]">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                  <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                  <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                </svg>
+              </div>
+              <div>
+                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Riemä reservierä!</h1>
+                <p class="text-sm text-slate-500 mt-1">Bitte melde dich mit deinem Account an.</p>
+              </div>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">E-Mail</label>
+                <input type="email" id="login-email" required placeholder="name@beispiel.ch"
+                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] focus:ring-2 focus:ring-blue-100 outline-none text-sm font-medium transition-all" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Passwort</label>
+                <input type="password" id="login-password" required placeholder="••••••••"
+                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] focus:ring-2 focus:ring-blue-100 outline-none text-sm font-medium transition-all" />
+              </div>
+              <button type="submit" id="login-submit-btn" class="w-full py-3 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold shadow-sm transition-colors">
+                Anmelden
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindLoginFormEvents() {
+      const form = document.getElementById('login-form');
+      if (!form) return;
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        const btn = document.getElementById('login-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Anmelden...';
+        try {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          state.session = data.session;
+          await loadAllData();
+          setAppChromeVisible(true);
+          updateNavButtons();
+          render();
+          showToast('Willkommen zurück!');
+        } catch (err) {
+          showToast('Login fehlgeschlagen: ' + (err.message || 'Bitte Daten prüfen.'), 'error');
+          btn.disabled = false;
+          btn.textContent = 'Anmelden';
+        }
+      });
+    }
+
+    async function handleLogout() {
+      await sb.auth.signOut();
+      state.session = null;
+      state.bookings = [];
+      state.users = [];
+      state.activeTab = 'start';
+      setAppChromeVisible(false);
+      render();
+      showToast('Erfolgreich abgemeldet', 'info');
+    }
 
     // =========================================================================
     // DATUMS- & BERECHNUNGS-HILFSFUNKTIONEN
@@ -629,22 +662,22 @@
       openConfirmModal(
         'Reservation löschen?',
         `Eintrag von ${target.name} (${formatCH(target.start)} – ${formatCH(target.end)}) wirklich entfernen?`,
-        () => {
-          state.bookings = state.bookings.filter(b => b.id !== id);
-          StorageService.saveBookings(state.bookings);
-          showToast('Reservation wurde gelöscht', 'info');
-          render();
+        async () => {
+          try {
+            const { error } = await sb.from('reservations').delete().eq('id', id);
+            if (error) throw error;
+            state.bookings = state.bookings.filter(b => b.id !== id);
+            showToast('Reservation wurde gelöscht', 'info');
+            render();
+          } catch (err) {
+            showToast('Löschen fehlgeschlagen: ' + (err.message || err), 'error');
+          }
         }
       );
     }
 
     function toggleAdminRole() {
-      state.currentUser.isAdmin = !state.currentUser.isAdmin;
-      if (!state.currentUser.isAdmin && state.mineScopeFilter === 'all') {
-        state.mineScopeFilter = 'mine';
-      }
-      showToast(state.currentUser.isAdmin ? 'Admin-Modus aktiv' : 'Normaler Benutzer-Modus', 'info');
-      render();
+      showToast('Rollen werden in Supabase verwaltet.', 'info');
     }
 
     // =========================================================================
@@ -653,6 +686,18 @@
 
     function render() {
       const root = document.getElementById('app-content');
+      if (state.authLoading) {
+        setAppChromeVisible(false);
+        root.innerHTML = `<div class="min-h-[80vh] flex items-center justify-center text-sm font-semibold text-slate-500">Verbinde mit Supabase...</div>`;
+        return;
+      }
+      if (!state.session) {
+        setAppChromeVisible(false);
+        root.innerHTML = renderLoginView();
+        bindLoginFormEvents();
+        return;
+      }
+      setAppChromeVisible(true);
       switch (state.activeTab) {
         case 'start': root.innerHTML = renderStartView(); break;
         case 'overview': root.innerHTML = renderOverviewView(); break;
@@ -1127,13 +1172,13 @@
                 <td class="py-3 px-3">${daysInclusive(b.start, b.end)}</td>
                 <td class="py-3 px-3 text-slate-600">${escapeHTML(b.comment || '–')}</td>
               </tr>
-            `;
+              `;
             }).join('');
           }
         });
       });
 
-      form.addEventListener('submit', (e) => {
+      form.addEventListener('submit', async (e) => {
         e.preventDefault();
         syncDraft();
         const { editingId, name, start, end, comment } = state.bookingDraft;
@@ -1141,30 +1186,44 @@
           showToast('Bitte gültiges Start- und Enddatum angeben.', 'error');
           return;
         }
-        if (editingId) {
-          state.bookings = state.bookings.map(b =>
-            b.id === editingId ? { ...b, name: name.trim(), start, end, comment: comment.trim() } : b
-          );
-          showToast('Reservation aktualisiert!');
-        } else {
-          state.bookings.push({
-            id: 'b-' + Date.now(),
-            name: name.trim(),
-            start,
-            end,
-            comment: comment.trim()
-          });
-          showToast('Reservation gespeichert!');
+        try {
+          if (editingId) {
+            const { data, error } = await sb
+              .from('reservations')
+              .update({ name: name.trim(), start_date: start, end_date: end, comment: comment.trim() })
+              .eq('id', editingId)
+              .select()
+              .single();
+            if (error) throw error;
+            state.bookings = state.bookings.map(b => b.id === editingId ? mapReservation(data) : b);
+            showToast('Reservation aktualisiert!');
+          } else {
+            const { data, error } = await sb
+              .from('reservations')
+              .insert({
+                user_id: state.currentUser.id,
+                name: name.trim(),
+                start_date: start,
+                end_date: end,
+                comment: comment.trim()
+              })
+              .select()
+              .single();
+            if (error) throw error;
+            state.bookings.push(mapReservation(data));
+            showToast('Reservation gespeichert!');
+          }
+          state.bookingDraft = {
+            editingId: null,
+            name: state.currentUser.name,
+            start: addDays(end, 1),
+            end: addDays(end, 5),
+            comment: ''
+          };
+          switchTab('overview');
+        } catch (err) {
+          showToast('Speichern fehlgeschlagen: ' + (err.message || err), 'error');
         }
-        StorageService.saveBookings(state.bookings);
-        state.bookingDraft = {
-          editingId: null,
-          name: state.currentUser.name,
-          start: addDays(end, 1),
-          end: addDays(end, 5),
-          comment: ''
-        };
-        switchTab('overview');
       });
     }
 
@@ -1417,6 +1476,7 @@
           if (target === 'profile') {
             state.profileDraftImage = dataUrl;
             state.profileDraftEmoji = '';
+            canvas.toBlob((blob) => { state.profileDraftFile = blob; }, 'image/jpeg', 0.82);
           } else {
             state.newUserDraftImage = dataUrl;
             state.newUserDraftEmoji = '';
@@ -1432,6 +1492,7 @@
     function clearAvatarImage(target) {
       if (target === 'profile') {
         state.profileDraftImage = '';
+        state.profileDraftFile = null;
       } else {
         state.newUserDraftImage = '';
       }
@@ -1593,145 +1654,11 @@
               <button type="submit" class="w-full sm:w-auto px-7 py-2.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold shadow-sm transition-colors">
                 Profil speichern
               </button>
+              <button type="button" onclick="handleLogout()" class="w-full sm:w-auto sm:ml-2 px-6 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors">
+                Abmelden
+              </button>
             </form>
           </div>
-
-          <!-- Demo-Account Umschalter -->
-          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 shadow-soft space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Demo-Umschalter (User testen)</h3>
-              <span class="text-xs text-slate-400">Klicken zum Wechseln</span>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              ${state.users.map(usr => `
-                <button onclick="switchActiveUser('${usr.id}')"
-                  class="inline-flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 rounded-full border text-xs font-semibold transition-all ${usr.id === u.id ? 'bg-blue-50 border-[#1a73e8] text-[#1a73e8] shadow-sm' : 'bg-[#f8fafc] border-[#e2e8f0] text-slate-700 hover:bg-slate-100'}">
-                  <span class="w-6 h-6 rounded-full overflow-hidden flex items-center justify-center text-white text-[10px] font-bold" style="background-color: ${usr.avatarColor};">
-                    ${getAvatarInner(usr)}
-                  </span>
-                  <span>${escapeHTML(usr.name)}</span>
-                  <span class="text-[10px] opacity-70">(${usr.role === 'admin' ? 'Admin' : 'User'})</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Admin-Bereich: Benutzerverwaltung -->
-          ${u.isAdmin ? `
-            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft space-y-5">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 class="text-lg font-bold text-slate-900">Benutzerverwaltung</h3>
-                  <p class="text-xs sm:text-sm text-slate-500">Nur für Admins sichtbar: Bestehende Accounts einsehen und neue User anlegen.</p>
-                </div>
-                <span class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold w-fit">
-                  ${state.users.length} User aktiv
-                </span>
-              </div>
-
-              <!-- Liste aller User -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                ${state.users.map(usr => `
-                  <div class="flex flex-col justify-between gap-3 p-3.5 rounded-xl border ${state.editingUserId === usr.id ? 'border-[#1a73e8] bg-blue-50/40' : 'border-[#e2e8f0] bg-[#f8fafc]'}">
-                    <div class="flex items-center gap-3 min-w-0">
-                      <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white text-sm font-bold shrink-0" style="background-color: ${usr.avatarColor};">
-                        ${getAvatarInner(usr)}
-                      </div>
-                      <div class="min-w-0">
-                        <div class="font-bold text-sm text-slate-900 truncate">${escapeHTML(usr.name)}</div>
-                        <div class="text-xs text-slate-500 truncate">${escapeHTML(usr.login)}</div>
-                        <span class="inline-block mt-0.5 text-[10px] font-bold uppercase ${usr.role === 'admin' ? 'text-amber-600' : 'text-slate-500'}">${usr.role}</span>
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-2 pt-2 border-t border-slate-200/70">
-                      <button type="button" onclick="startEditUser('${usr.id}')" class="flex-1 px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 border border-[#e2e8f0] text-slate-700 text-xs font-semibold transition-colors">
-                        Bearbeiten
-                      </button>
-                      <button type="button" onclick="requestDeleteUser('${usr.id}')" ${usr.id === u.id ? 'disabled title="Aktiver Account"' : ''}
-                        class="flex-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${usr.id === u.id ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-red-50 hover:bg-red-100 text-red-600'}">
-                        Entfernen
-                      </button>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-
-              <!-- Formular: Neuen User erstellen / User bearbeiten -->
-              <form id="create-user-form" class="pt-4 border-t border-[#e2e8f0] space-y-4">
-                <div class="flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white text-sm font-bold shrink-0" style="background-color: ${state.newUserDraftColor};">
-                      ${newPreviewContent}
-                    </div>
-                    <h4 class="font-bold text-slate-900">${editingUser ? `User bearbeiten: ${escapeHTML(editingUser.name)}` : 'Neuen User erstellen'}</h4>
-                  </div>
-                  ${editingUser ? `
-                    <button type="button" onclick="cancelEditUser()" class="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
-                      Abbrechen
-                    </button>
-                  ` : ''}
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Anzeigename</label>
-                    <input type="text" id="new-user-name" required value="${editingUser ? escapeHTML(editingUser.name) : ''}" placeholder="z. B. Lotti"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] outline-none text-sm" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Login / E-Mail</label>
-                    <input type="text" id="new-user-login" required value="${editingUser ? escapeHTML(editingUser.login) : ''}" placeholder="z. B. lotti@riema.ch"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] outline-none text-sm" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">${editingUser ? 'Neues Passwort (optional)' : 'Initialpasswort'}</label>
-                    <input type="password" id="new-user-password" ${editingUser ? '' : 'required'} placeholder="${editingUser ? 'Leer lassen = unverändert' : 'Mindestens 4 Zeichen'}"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] outline-none text-sm" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Rolle</label>
-                    <select id="new-user-role" class="w-full px-3.5 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] outline-none text-sm font-medium">
-                      <option value="user" ${editingUser && editingUser.role === 'user' ? 'selected' : ''}>User (Standard)</option>
-                      <option value="admin" ${editingUser && editingUser.role === 'admin' ? 'selected' : ''}>Admin</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f3f5f8] hover:bg-slate-200 border border-[#e2e8f0] text-slate-700 text-xs font-semibold cursor-pointer">
-                      <span>Foto</span>
-                      <input type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event, 'newUser')" />
-                    </label>
-                    ${state.newUserDraftImage ? `
-                      <button type="button" onclick="clearAvatarImage('newUser')" class="px-2.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">Entfernen</button>
-                    ` : ''}
-                  </div>
-                  <div class="flex flex-wrap gap-1.5 items-center">
-                    <span class="text-xs font-bold text-slate-500 mr-1">Farbe:</span>
-                    ${AVATAR_COLORS.slice(0, 6).map(c => `
-                      <button type="button" onclick="selectNewUserAvatarColor('${c}')" style="background-color: ${c};"
-                        class="w-6 h-6 rounded-full ${state.newUserDraftColor === c ? 'ring-2 ring-offset-1 ring-[#1a73e8]' : ''}">
-                      </button>
-                    `).join('')}
-                  </div>
-                  <div class="flex flex-wrap gap-1 items-center">
-                    ${AVATAR_EMOJIS.slice(0, 5).map(em => `
-                      <button type="button" onclick="selectNewUserAvatarEmoji('${em}')"
-                        class="h-7 px-2 rounded-full text-xs border ${!state.newUserDraftImage && state.newUserDraftEmoji === em ? 'bg-[#1a73e8] text-white border-[#1a73e8]' : 'bg-white text-slate-600 border-[#e2e8f0]'}">
-                        ${em || 'Init.'}
-                      </button>
-                    `).join('')}
-                  </div>
-                </div>
-
-                <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full ${editingUser ? 'bg-[#1a73e8] hover:bg-[#1557b0]' : 'bg-[#0f9d58] hover:bg-emerald-700'} text-white text-sm font-semibold shadow-sm transition-colors">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                  ${editingUser ? 'Änderungen speichern' : 'User erstellen'}
-                </button>
-              </form>
-            </div>
-          ` : ''}
         </div>
       `;
     }
@@ -1739,7 +1666,7 @@
     function bindProfileFormEvents() {
       const profileForm = document.getElementById('profile-form');
       if (profileForm) {
-        profileForm.addEventListener('submit', (e) => {
+        profileForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           const newName = document.getElementById('profile-name').value.trim();
           const pw = document.getElementById('profile-password').value;
@@ -1750,8 +1677,8 @@
             return;
           }
           if (pw || pwConfirm) {
-            if (pw.length < 4) {
-              showToast('Passwort muss mindestens 4 Zeichen haben.', 'error');
+            if (pw.length < 6) {
+              showToast('Passwort muss mindestens 6 Zeichen haben.', 'error');
               return;
             }
             if (pw !== pwConfirm) {
@@ -1760,119 +1687,47 @@
             }
           }
 
-          const oldName = state.currentUser.name;
-          const idx = state.users.findIndex(usr => usr.id === state.currentUser.id);
-          if (idx !== -1) {
-            state.users[idx] = {
-              ...state.users[idx],
-              name: newName,
-              avatarColor: state.profileDraftColor,
-              avatarEmoji: state.profileDraftEmoji,
-              avatarImage: state.profileDraftImage,
-              ...(pw ? { password: pw } : {})
-            };
-            state.currentUser = { ...state.users[idx], isAdmin: state.users[idx].role === 'admin' };
-            StorageService.saveUsers(state.users);
-          }
-
-          // Eigene Buchungen auf neuen Anzeigenamen aktualisieren
-          if (oldName !== newName) {
-            state.bookings = state.bookings.map(b =>
-              b.name.toLowerCase() === oldName.toLowerCase() ? { ...b, name: newName } : b
-            );
-            StorageService.saveBookings(state.bookings);
-            state.bookingDraft.name = newName;
-          }
-
-          updateHeaderUserBadge();
-          showToast('Profil erfolgreich gespeichert!');
-          render();
-        });
-      }
-
-      const createUserForm = document.getElementById('create-user-form');
-      if (createUserForm) {
-        createUserForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const name = document.getElementById('new-user-name').value.trim();
-          const login = document.getElementById('new-user-login').value.trim();
-          const password = document.getElementById('new-user-password').value;
-          const role = document.getElementById('new-user-role').value;
-
-          if (!name || !login) {
-            showToast('Bitte Name und Login ausfüllen.', 'error');
-            return;
-          }
-
-          if (state.editingUserId) {
-            if (password && password.length < 4) {
-              showToast('Passwort muss mindestens 4 Zeichen haben.', 'error');
-              return;
+          try {
+            let finalAvatarUrl = state.profileDraftImage;
+            if (state.profileDraftFile) {
+              const path = `${state.currentUser.id}/avatar.jpg`;
+              const { error: upErr } = await sb.storage
+                .from('avatars')
+                .upload(path, state.profileDraftFile, { upsert: true, contentType: 'image/jpeg' });
+              if (upErr) throw upErr;
+              const { data: pub } = sb.storage.from('avatars').getPublicUrl(path);
+              finalAvatarUrl = pub.publicUrl + '?t=' + Date.now();
+              state.profileDraftFile = null;
             }
-            if (state.users.some(usr => usr.id !== state.editingUserId && usr.login.toLowerCase() === login.toLowerCase())) {
-              showToast('Ein anderer User nutzt dieses Login bereits.', 'error');
-              return;
-            }
-            const idx = state.users.findIndex(usr => usr.id === state.editingUserId);
-            if (idx !== -1) {
-              const oldName = state.users[idx].name;
-              state.users[idx] = {
-                ...state.users[idx],
-                name,
-                login,
-                role,
-                avatarColor: state.newUserDraftColor,
-                avatarEmoji: state.newUserDraftEmoji,
-                avatarImage: state.newUserDraftImage,
-                ...(password ? { password } : {})
-              };
-              StorageService.saveUsers(state.users);
 
-              if (oldName !== name) {
-                state.bookings = state.bookings.map(b =>
-                  b.name.toLowerCase() === oldName.toLowerCase() ? { ...b, name } : b
-                );
-                StorageService.saveBookings(state.bookings);
-              }
-              if (state.currentUser.id === state.editingUserId) {
-                state.currentUser = { ...state.users[idx], isAdmin: state.users[idx].role === 'admin' };
-                state.profileDraftColor = state.users[idx].avatarColor;
-                state.profileDraftEmoji = state.users[idx].avatarEmoji || '';
-                state.profileDraftImage = state.users[idx].avatarImage || '';
-                updateHeaderUserBadge();
-              }
-              showToast(`User „${name}“ wurde aktualisiert!`);
+            const { data: updatedProfile, error: profErr } = await sb
+              .from('profiles')
+              .update({
+                name: newName,
+                avatar_color: state.profileDraftColor,
+                avatar_emoji: state.profileDraftEmoji,
+                avatar_url: finalAvatarUrl
+              })
+              .eq('id', state.currentUser.id)
+              .select()
+              .single();
+            if (profErr) throw profErr;
+
+            if (pw) {
+              const { error: pwErr } = await sb.auth.updateUser({ password: pw });
+              if (pwErr) throw pwErr;
             }
-            state.editingUserId = null;
-            state.newUserDraftImage = '';
+
+            const mapped = mapProfile(updatedProfile);
+            state.currentUser = mapped;
+            state.users = state.users.map(u => u.id === mapped.id ? mapped : u);
+            state.profileDraftImage = mapped.avatarImage;
+            updateHeaderUserBadge();
+            showToast('Profil erfolgreich in Supabase gespeichert!');
             render();
-            return;
+          } catch (err) {
+            showToast('Profil konnte nicht gespeichert werden: ' + (err.message || err), 'error');
           }
-
-          if (password.length < 4) {
-            showToast('Bitte alle Felder korrekt ausfüllen (Passwort min. 4 Zeichen).', 'error');
-            return;
-          }
-          if (state.users.some(usr => usr.login.toLowerCase() === login.toLowerCase())) {
-            showToast('Ein User mit diesem Login existiert bereits.', 'error');
-            return;
-          }
-
-          const newUser = {
-            id: 'u-' + Date.now(),
-            name,
-            login,
-            password,
-            role,
-            avatarColor: state.newUserDraftColor,
-            avatarEmoji: state.newUserDraftEmoji,
-            avatarImage: state.newUserDraftImage
-          };
-          state.users.push(newUser);
-          StorageService.saveUsers(state.users);
-          state.newUserDraftImage = '';
-          showToast(`User „${name}“ wurde erstellt!`);
-          render();
         });
       }
     }
@@ -1880,10 +1735,21 @@
     // =========================================================================
     // INITIALISIERUNG
     // =========================================================================
-    document.addEventListener('DOMContentLoaded', () => {
-      updateHeaderUserBadge();
-      updateNavButtons();
-      render();
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        state.session = session;
+        if (session) {
+          await loadAllData();
+        }
+      } catch (err) {
+        console.error('Auth-Init-Fehler:', err);
+      } finally {
+        state.authLoading = false;
+        updateHeaderUserBadge();
+        updateNavButtons();
+        render();
+      }
     });
   </script>
 </body>
