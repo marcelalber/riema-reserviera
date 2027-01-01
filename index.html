@@ -179,7 +179,7 @@
     </div>
   </nav>
 
-  <button id="fab-book" onclick="switchTab('book')" class="hidden fixed right-4 bottom-20 z-40 px-5 py-3 rounded-full bg-[#1a73e8] text-white text-sm font-bold shadow-lg">+ Buchen</button>
+  <button id="fab-book" onclick="fabBook()" class="hidden fixed right-4 bottom-20 z-40 px-5 py-3 rounded-full bg-[#1a73e8] text-white text-sm font-bold shadow-lg">+ Buchen</button>
 
   <!-- ==================== TOAST / MESSAGE BOX ==================== -->
   <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -244,6 +244,8 @@
       calendarYear: Number(TODAY_ISO.slice(0, 4)),
       calendarMonth: Number(TODAY_ISO.slice(5, 7)) - 1,
       selectedDate: TODAY_ISO,
+      selectedEnd: null,
+      picking: false, // true = Anreise gewählt, Abreise fehlt noch
 
       // Buchen-Formular-State (für Live-Vorschau & Bearbeiten-Modus)
       bookingDraft: {
@@ -613,7 +615,13 @@
       });
     }
 
+    function fabBook() {
+      if (state.activeTab === 'calendar' && state.selectedEnd) bookWithDates(state.selectedDate, state.selectedEnd);
+      else switchTab('book');
+    }
+
     function bookWithDates(startISO, endISO) {
+      state.picking = false;
       state.bookingDraft = {
         editingId: null,
         name: state.currentUser.name,
@@ -676,6 +684,8 @@
         return;
       }
       setAppChromeVisible(true);
+      document.getElementById('fab-book').textContent = state.activeTab === 'calendar' && state.selectedEnd
+        ? `+ ${formatCH(state.selectedDate).slice(0, 6)} – ${formatCH(state.selectedEnd).slice(0, 6)} buchen` : '+ Buchen';
       switch (state.activeTab) {
         case 'start': root.innerHTML = renderStartView(); break;
         case 'calendar': root.innerHTML = renderCalendarView(); break;
@@ -768,7 +778,14 @@
     }
 
     function selectCalendarDay(isoStr) {
-      state.selectedDate = isoStr;
+      if (state.picking && isoStr >= state.selectedDate) {
+        state.selectedEnd = isoStr;
+        state.picking = false;
+      } else {
+        state.selectedDate = isoStr;
+        state.selectedEnd = null;
+        state.picking = true;
+      }
       render();
     }
 
@@ -789,7 +806,7 @@
       for (let d = 1; d <= daysInMonth; d++) {
         const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const matches = getBookingsOnDate(iso);
-        const isSelected = state.selectedDate === iso;
+        const isSelected = iso >= state.selectedDate && iso <= (state.selectedEnd || state.selectedDate);
         const count = matches.length;
 
         let cls = 'bg-white border-[#e2e8f0] text-slate-800 hover:border-[#1a73e8]';
@@ -826,18 +843,13 @@
         `);
       }
 
-      const selBookings = getBookingsOnDate(state.selectedDate);
-      const selStatus = selBookings.length === 0
-        ? 'Dieser Tag ist noch frei.'
-        : selBookings.length === 1
-          ? `Belegt von ${selBookings[0].name} (${formatCH(selBookings[0].start)} – ${formatCH(selBookings[0].end)})`
-          : `Doppelbelegung (${selBookings.length}×): ${selBookings.map(b => b.name).join(', ')}`;
-      const selAvatars = selBookings.length > 0
-        ? `<div class="flex items-center -space-x-2 mt-2">${selBookings.map(b => {
-            const avColor = getAvatarColorByName(b.name) || '#0288d1';
-            return `<span class="w-8 h-8 rounded-full overflow-hidden border-2 border-white flex items-center justify-center text-white text-xs font-bold shadow-sm" style="background-color: ${avColor};" title="${escapeHTML(b.name)}">${getAvatarInner(b.name)}</span>`;
-          }).join('')}</div>`
-        : '';
+      const from = state.selectedDate;
+      const to = state.selectedEnd || from;
+      const selDays = daysInclusive(from, to);
+      const hits = state.bookings.filter(b => b.start <= to && b.end >= from);
+      const selStatus = hits.length
+        ? 'Schon gebucht: ' + hits.map(b => `${b.name} (${formatCH(b.start)} – ${formatCH(b.end)})`).join(', ')
+        : 'Alles frei.';
 
       return `
         <div class="space-y-5 view-fade">
@@ -863,16 +875,13 @@
             </div>
           </div>
 
-          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 class="text-base sm:text-lg font-bold text-slate-900">Ausgewählter Tag: ${formatCH(state.selectedDate)}</h3>
+          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div aria-live="polite">
+              <h3 class="text-base font-bold text-slate-900">${formatCH(from)}${to !== from ? ` – ${formatCH(to)}, ${selDays} Tage` : ''}</h3>
               <p class="text-sm text-slate-600 mt-1">${escapeHTML(selStatus)}</p>
-              ${selAvatars}
+              <p class="text-sm text-[#1a73e8] mt-1">${state.picking ? 'Jetzt den Abreisetag antippen.' : 'Tipp: erst Anreise, dann Abreise antippen.'}</p>
             </div>
-            <button onclick="bookWithDates('${state.selectedDate}', '${addDays(state.selectedDate, 3)}')" class="w-fit inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold shadow-sm transition-colors">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-              <span>Ab diesem Datum buchen</span>
-            </button>
+            <button onclick="bookWithDates('${from}', '${to}')" class="w-fit px-5 py-2.5 rounded-full bg-[#1a73e8] text-white text-sm font-semibold">Diesen Zeitraum buchen</button>
           </div>
         </div>
       `;
