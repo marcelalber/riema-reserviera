@@ -1752,22 +1752,22 @@
       }
     });
   </script>
-<!-- Riemä Update 1: direkt vor </body> einfügen (nach dem bestehenden Script) -->
+<!-- Riemä Update 3 (ersetzt frühere Updates): direkt vor </body> einfügen (nach dem bestehenden Script) -->
 <script>
 (() => {
-  const old = { render, switchTab, mapProfile, renderCalendarView, renderProfileView,
+  const old = { render, switchTab, mapProfile, 
     openConfirmModal, selectProfileAvatarColor, selectProfileAvatarEmoji };
-  const alias = { start: 'calendar', overview: 'mine' };
+  const alias = { overview: 'mine' };
 
   // Startwerte auf heute
   const [y, m] = TODAY_ISO.split('-').map(Number);
-  Object.assign(state, { activeTab: 'calendar', calendarYear: y, calendarMonth: m - 1,
+  Object.assign(state, { activeTab: 'start', calendarYear: y, calendarMonth: m - 1,
     selectedDate: TODAY_ISO, controllingYear: y, mineScopeFilter: 'all' });
   Object.assign(state.bookingDraft, { start: TODAY_ISO, end: addDays(TODAY_ISO, 4) });
   document.getElementById('header-date-badge').textContent = formatCH(TODAY_ISO);
 
-  // Navigation: Kalender, Buchen, Reservationen
-  ['start', 'overview', 'controlling', 'profile'].forEach(t =>
+  // Navigation: Start, Kalender, Reservationen, Controlling
+  ['overview', 'profile'].forEach(t =>
     document.querySelector(`.nav-btn[data-tab="${t}"]`)?.remove());
   const bookBtn = document.querySelector('.nav-btn[data-tab="book"]');
   const listBtn = bookBtn.cloneNode(true);
@@ -1775,7 +1775,15 @@
   listBtn.setAttribute('onclick', "switchTab('mine')");
   listBtn.querySelector('span').textContent = 'Reservationen';
   listBtn.querySelector('svg').innerHTML = '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>';
-  bookBtn.after(listBtn);
+  bookBtn.replaceWith(listBtn);
+
+  // "+ Buchen" als Knopf über der Navigation
+  const fab = document.createElement('button');
+  fab.textContent = '+ Buchen';
+  fab.className = 'hidden fixed right-4 bottom-20 z-40 px-5 py-3 rounded-full bg-[#1a73e8] text-white text-sm font-bold shadow-lg';
+  fab.onclick = () => switchTab('book');
+  document.body.appendChild(fab);
+  document.getElementById('app-content').style.paddingBottom = '9rem';
 
   switchTab = (tab) => {
     // Bearbeiten-Modus beim Verlassen beenden
@@ -1792,22 +1800,13 @@
     state.activeTab = alias[state.activeTab] || state.activeTab;
     old.render();
     updateNavButtons();
+    fab.classList.toggle('hidden', !state.session || state.authLoading || state.activeTab === 'book');
     const submit = document.querySelector('#booking-form button[type="submit"]');
     if (submit) {
       submit.textContent = 'Speichern';
       if (state.bookingDraft.editingId) submit.insertAdjacentHTML('afterend',
         '<button type="button" onclick="cancelEdit()" class="px-6 py-3 rounded-full bg-slate-100 text-sm font-semibold">Abbrechen</button>');
     }
-  };
-
-  // Kalender mit Statuszeile
-  renderCalendarView = () => {
-    const now = getBookingsOnDate(TODAY_ISO).map(b => escapeHTML(b.name)).join(', ');
-    const free = findNextFreePeriod();
-    return `<div class="bg-white border border-[#e2e8f0] rounded-2xl px-5 py-3 mb-4 text-sm">
-        <strong>Heute: ${now ? 'belegt von ' + now : 'frei'}</strong><br>
-        Nächste freie Tage: ${formatCH(free.start)} – ${formatCH(free.end)}
-      </div>` + old.renderCalendarView();
   };
 
   // Eine Liste für alle Reservationen
@@ -1847,10 +1846,6 @@
     </div>`;
   };
   setMineScopeFilter = (scope) => { state.mineScopeFilter = scope; render(); };
-
-  // Jahresauswertung im Profil
-  renderProfileView = () => old.renderProfileView() +
-    '<button onclick="switchTab(\'controlling\')" class="mt-4 px-5 py-2.5 rounded-full bg-white border border-[#e2e8f0] text-sm font-semibold">Jahresauswertung ansehen</button>';
 
   // Profil: Name bleibt beim Wählen erhalten, Emoji ersetzt Foto
   const keepName = fn => value => {
