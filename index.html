@@ -195,7 +195,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_ZMF3L36rAVxLsQjNv3Tj_w_l7Z7QIBM';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const TODAY_ISO = '2026-12-31';
+    const TODAY_ISO = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' });
 
     const AVATAR_COLORS = [
       '#1a73e8', '#0f9d58', '#f57c00', '#e91e63',
