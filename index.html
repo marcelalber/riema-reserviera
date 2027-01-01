@@ -354,6 +354,7 @@
               <button type="submit" id="login-submit-btn" class="w-full py-3 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold shadow-sm transition-colors">
                 Anmelden
               </button>
+              <p class="text-xs text-center text-slate-500">Passwort vergessen? Melde dich beim Chalet-Admin.</p>
             </form>
           </div>
         </div>
@@ -593,7 +594,23 @@
     // NAVIGATION & GLOBAL ACTIONS
     // =========================================================================
 
+    function mustChangePassword() {
+      return !!state.session?.user?.user_metadata?.must_change;
+    }
+
+    async function saveNewPassword(event) {
+      event.preventDefault();
+      const password = document.getElementById('new-pw').value;
+      if (password !== document.getElementById('new-pw2').value) return showToast('Passwörter stimmen nicht überein.', 'error');
+      const { data, error } = await sb.auth.updateUser({ password, data: { must_change: false } });
+      if (error) return showToast('Nicht gespeichert: ' + error.message, 'error');
+      state.session.user = data.user;
+      switchTab('start');
+      showToast('Passwort gespeichert. Willkommen zurück!');
+    }
+
     function switchTab(tabId) {
+      state.tempPassword = null;
       // Bearbeiten-Modus beim Verlassen beenden
       if (state.activeTab === 'book' && tabId !== 'book' && state.bookingDraft.editingId) resetDraft();
       state.activeTab = tabId;
@@ -693,6 +710,20 @@
         setAppChromeVisible(false);
         root.innerHTML = renderLoginView();
         bindLoginFormEvents();
+        return;
+      }
+      if (mustChangePassword()) {
+        setAppChromeVisible(false);
+        document.getElementById('fab-book').classList.add('hidden');
+        const input = 'class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] text-sm" required minlength="8" autocomplete="new-password"';
+        root.innerHTML = `<form onsubmit="saveNewPassword(event)" class="max-w-md mx-auto mt-10 bg-white border border-[#e2e8f0] rounded-3xl p-6 space-y-4">
+          <h1 class="text-xl font-bold">Wähle dein eigenes Passwort</h1>
+          <p class="text-sm text-slate-500">Mindestens 8 Zeichen. Danach geht es weiter ins Chalet.</p>
+          <input type="password" id="new-pw" placeholder="Neues Passwort" aria-label="Neues Passwort" ${input}>
+          <input type="password" id="new-pw2" placeholder="Passwort wiederholen" aria-label="Passwort wiederholen" ${input}>
+          <button type="submit" class="w-full py-3 rounded-full bg-[#1a73e8] text-white text-sm font-semibold">Passwort speichern</button>
+          <button type="button" onclick="handleLogout()" class="w-full py-2 text-sm underline">Abmelden</button>
+        </form>`;
         return;
       }
       setAppChromeVisible(true);
@@ -1458,7 +1489,7 @@
 
     document.addEventListener('visibilitychange', async () => {
       // Im Profil nicht neu laden, sonst gehen ungespeicherte Eingaben verloren
-      if (document.visibilityState !== 'visible' || !state.session || state.activeTab === 'profile') return;
+      if (document.visibilityState !== 'visible' || !state.session || state.activeTab === 'profile' || mustChangePassword()) return;
       await loadAllData();
       if (state.activeTab !== 'book') render();
       else document.getElementById('preview-table-body').innerHTML = previewRowsHTML();
@@ -1499,6 +1530,19 @@
       runAdmin('admin_update_user', { target: id, new_name: name, new_role: document.getElementById('role-' + id).value }, 'User gespeichert');
     }
 
+    // Erzeugt ein Einmal-Passwort, das der Admin weitergibt
+    function setPassword(id) {
+      const u = state.users.find(x => x.id === id);
+      openConfirmModal('Neues Passwort?', `Das bisherige Passwort von ${u.name} gilt danach nicht mehr.`, async () => {
+        const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+        const password = Array.from(crypto.getRandomValues(new Uint32Array(12)), n => chars[n % chars.length]).join('');
+        const { error } = await sb.rpc('admin_set_password', { target: id, new_password: password });
+        if (error) return showToast('Nicht möglich: ' + error.message, 'error');
+        state.tempPassword = { id, password };
+        render();
+      }, 'Passwort ersetzen');
+    }
+
     function deleteUser(id) {
       const u = state.users.find(x => x.id === id);
       const count = state.bookings.filter(b => b.userId === id).length;
@@ -1519,8 +1563,10 @@
           </select>
           <span class="text-xs text-slate-500 flex-1">${escapeHTML(u.login)}</span>
           <button onclick="saveUser('${u.id}')" class="${small}">Speichern</button>
-          ${self ? '' : `<button onclick="viewAsUser('${u.id}')" class="${small}">Ansehen als</button>
+          ${self ? '' : `<button onclick="setPassword('${u.id}')" class="${small}">Neues Passwort</button>
+          <button onclick="viewAsUser('${u.id}')" class="${small}">Ansehen als</button>
           <button onclick="deleteUser('${u.id}')" class="${small} text-red-600">Löschen</button>`}
+          ${state.tempPassword?.id === u.id ? `<p class="w-full text-sm">Neues Passwort (jetzt notieren): <code class="font-bold select-all">${state.tempPassword.password}</code></p>` : ''}
         </div>`;
       }).join('');
       const bookings = [...state.bookings].sort((a, b) => b.start.localeCompare(a.start)).map(b => `<div class="${card}">
