@@ -101,6 +101,10 @@
     .nav-btn { min-height: 44px; }
     @media (max-width: 520px) { .nav-btn { flex-direction: column; gap: 2px; font-size: 11px; padding-left: 10px; padding-right: 10px; } }
     @media (prefers-reduced-motion: reduce) { .view-fade { animation: none; } }
+    .past-card { overflow: hidden; }
+    .past-card > :not(.past-banner) { filter: grayscale(1); opacity: .6; }
+    .past-banner { flex-basis: 100%; margin: -1rem -1rem 0; padding: 6px 16px; text-align: center; font-size: 12px; font-weight: 800; color: var(--text);
+      background: repeating-linear-gradient(-45deg, #5a4a3c 0 12px, #4a3c30 12px 24px); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased">
@@ -1099,9 +1103,11 @@
         <h2 class="text-xl font-bold">Meine Reservationen</h2>
       ${list.map(b => {
           const running = b.start <= TODAY_ISO && b.end >= TODAY_ISO;
+        const over = b.end < TODAY_ISO;
           const canEdit = state.currentUser.isAdmin || b.userId === state.currentUser.id;
-          return `<div class="rounded-2xl border p-4 flex flex-wrap items-center gap-3 ${running ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-[#e2e8f0]'}">
-            <span class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold" style="background-color:${getAvatarColorByName(b.name) || '#1a73e8'}">${getAvatarInner(b.name)}</span>
+          return `<div class="${over ? 'past-card' : ''} rounded-2xl border p-4 flex flex-wrap items-center gap-3 ${running ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-[#e2e8f0]'}">
+            ${over ? '<div class="past-banner">Vorbei, Schnee von gestern</div>' : ''}
+          <span class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold" style="background-color:${getAvatarColorByName(b.name) || '#1a73e8'}">${getAvatarInner(b.name)}</span>
             <div class="flex-1 min-w-[180px]">
               <div class="font-bold">${escapeHTML(b.name)}${running ? ' (jetzt im Chalet)' : ''}</div>
               <div class="text-sm text-slate-600">${formatCH(b.start)} – ${formatCH(b.end)}, ${daysInclusive(b.start, b.end)} Tage</div>
