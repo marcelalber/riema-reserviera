@@ -75,7 +75,7 @@
 
     /* Sicherstellen, dass Bottom-Nav nichts verdeckt */
     .pb-safe-nav {
-      padding-bottom: 6.5rem;
+      padding-bottom: 9rem;
     }
   </style>
 </head>
@@ -137,19 +137,14 @@
         <span>Start</span>
       </button>
 
-      <button data-tab="overview" onclick="switchTab('overview')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        <span>Übersicht</span>
-      </button>
-
       <button data-tab="calendar" onclick="switchTab('calendar')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span>Kalender</span>
       </button>
 
-      <button data-tab="book" onclick="switchTab('book')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-        <span>Buchen</span>
+      <button data-tab="mine" onclick="switchTab('mine')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        <span>Reservationen</span>
       </button>
 
       <button data-tab="controlling" id="nav-btn-controlling" onclick="switchTab('controlling')" class="nav-btn flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
@@ -157,12 +152,10 @@
         <span>Controlling</span>
       </button>
 
-      <button data-tab="profile" id="nav-btn-profile" onclick="switchTab('profile')" class="nav-btn flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Profil</span>
-      </button>
     </div>
   </nav>
+
+  <button id="fab-book" onclick="switchTab('book')" class="hidden fixed right-4 bottom-20 z-40 px-5 py-3 rounded-full bg-[#1a73e8] text-white text-sm font-bold shadow-lg">+ Buchen</button>
 
   <!-- ==================== TOAST / MESSAGE BOX ==================== -->
   <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -222,25 +215,25 @@
       bookings: [],
 
       // Kalender-State
-      calendarYear: 2027,
-      calendarMonth: 0, // 0 = Januar 2027
-      selectedDate: '2027-01-09',
+      calendarYear: Number(TODAY_ISO.slice(0, 4)),
+      calendarMonth: Number(TODAY_ISO.slice(5, 7)) - 1,
+      selectedDate: TODAY_ISO,
 
       // Buchen-Formular-State (für Live-Vorschau & Bearbeiten-Modus)
       bookingDraft: {
         editingId: null,
         name: '',
-        start: '2027-01-09',
-        end: '2027-01-14',
+        start: TODAY_ISO,
+        end: addDays(TODAY_ISO, 4),
         comment: ''
       },
 
       // Tab 5 ("Meine") Filter
       mineTimeFilter: 'upcoming', // 'upcoming' | 'past'
-      mineScopeFilter: 'mine',    // 'mine' | 'all'
+      mineScopeFilter: 'all',
 
       // Tab 6 ("Controlling") Jahr
-      controllingYear: 2027,
+      controllingYear: Number(TODAY_ISO.slice(0, 4)),
 
       // Tab 7 ("Profil") Drafts für Avatar-Auswahl
       profileDraftColor: '#1a73e8',
@@ -256,9 +249,9 @@
         login: p.email || '',
         role: p.role || 'user',
         isAdmin: p.role === 'admin',
-        avatarColor: p.avatar_color || '#1a73e8',
-        avatarEmoji: p.avatar_emoji || '',
-        avatarImage: p.avatar_url || ''
+        avatarColor: /^#[0-9a-f]{6}$/i.test(p.avatar_color) ? p.avatar_color : '#1a73e8',
+        avatarEmoji: AVATAR_EMOJIS.includes(p.avatar_emoji) ? p.avatar_emoji : '',
+        avatarImage: /^(https:|data:image\/)/.test(p.avatar_url) ? p.avatar_url.replace(/["'<>\s]/g, '') : ''
       };
     }
 
@@ -450,12 +443,6 @@
         .map(([year, days]) => ({ year: Number(year), days }));
     }
 
-    function formatSplitBadgeText(startISO, endISO) {
-      const splits = getYearSplit(startISO, endISO);
-      if (splits.length <= 1) return null;
-      return splits.map(s => `${s.year}: ${s.days} T.`).join(' · ');
-    }
-
     function getDaysInYearForBooking(booking, year) {
       const yearStart = `${year}-01-01`;
       const yearEnd = `${year}-12-31`;
@@ -517,7 +504,8 @@
       setTimeout(() => toast.remove(), 3200);
     }
 
-    function openConfirmModal(title, message, onConfirm) {
+    function openConfirmModal(title, message, onConfirm, okText = 'Löschen') {
+      document.getElementById('confirm-ok-btn').textContent = okText;
       document.getElementById('confirm-title').textContent = title;
       document.getElementById('confirm-message').textContent = message;
       const modal = document.getElementById('confirm-modal');
@@ -573,51 +561,29 @@
       if (roleEl) roleEl.textContent = state.currentUser.isAdmin ? 'Admin' : 'Benutzer';
     }
 
-    function switchActiveUser(userId) {
-      const next = state.users.find(u => u.id === userId);
-      if (!next) return;
-      state.currentUser = { ...next, isAdmin: next.role === 'admin' };
-      state.profileDraftColor = next.avatarColor;
-      state.profileDraftEmoji = next.avatarEmoji || '';
-      state.profileDraftImage = next.avatarImage || '';
-      state.bookingDraft.name = next.name;
-      if (!state.currentUser.isAdmin && state.mineScopeFilter === 'all') {
-        state.mineScopeFilter = 'mine';
-      }
-      StorageService.saveCurrentUserId(next.id);
-      updateHeaderUserBadge();
-      showToast(`Gewechselt zu ${next.name} (${state.currentUser.isAdmin ? 'Admin' : 'Benutzer'})`, 'info');
-      render();
-    }
-
     // =========================================================================
     // NAVIGATION & GLOBAL ACTIONS
     // =========================================================================
 
     function switchTab(tabId) {
+      // Bearbeiten-Modus beim Verlassen beenden
+      if (state.activeTab === 'book' && tabId !== 'book' && state.bookingDraft.editingId) resetDraft();
       state.activeTab = tabId;
       updateNavButtons();
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function toggleControlling(enabled) {
-      state.controllingEnabled = enabled;
-      const ctrlBtn = document.getElementById('nav-btn-controlling');
-      if (enabled) {
-        ctrlBtn.classList.remove('hidden');
-        ctrlBtn.classList.add('flex');
-        showToast('Controlling-Modus aktiviert', 'info');
-      } else {
-        ctrlBtn.classList.add('hidden');
-        ctrlBtn.classList.remove('flex');
-        if (state.activeTab === 'controlling') {
-          state.activeTab = 'start';
-        }
-      }
-      updateNavButtons();
-      render();
+    function resetDraft() {
+      state.bookingDraft = { editingId: null, name: state.currentUser.name, start: TODAY_ISO, end: addDays(TODAY_ISO, 4), comment: '' };
     }
+
+    function cancelEdit() {
+      resetDraft();
+      switchTab('mine');
+    }
+
+    const isMine = b => b.userId === state.currentUser.id || b.name.toLowerCase() === state.currentUser.name.toLowerCase();
 
     function updateNavButtons() {
       document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -676,16 +642,13 @@
       );
     }
 
-    function toggleAdminRole() {
-      showToast('Rollen werden in Supabase verwaltet.', 'info');
-    }
-
     // =========================================================================
     // VIEW RENDERER
     // =========================================================================
 
     function render() {
       const root = document.getElementById('app-content');
+      document.getElementById('fab-book').classList.toggle('hidden', !state.session || state.authLoading || state.activeTab === 'book');
       if (state.authLoading) {
         setAppChromeVisible(false);
         root.innerHTML = `<div class="min-h-[80vh] flex items-center justify-center text-sm font-semibold text-slate-500">Verbinde mit Supabase...</div>`;
@@ -700,7 +663,6 @@
       setAppChromeVisible(true);
       switch (state.activeTab) {
         case 'start': root.innerHTML = renderStartView(); break;
-        case 'overview': root.innerHTML = renderOverviewView(); break;
         case 'calendar': root.innerHTML = renderCalendarView(); break;
         case 'book': root.innerHTML = renderBookView(); bindBookFormEvents(); break;
         case 'mine': root.innerHTML = renderMineView(); break;
@@ -718,9 +680,7 @@
       const current = currentBookings[0] || null;
       const currentDays = current ? daysInclusive(current.start, current.end) : 0;
       const nextFree = findNextFreePeriod();
-      const myBookingsCount = state.bookings.filter(
-        b => b.name.toLowerCase() === state.currentUser.name.toLowerCase()
-      ).length;
+      const myBookingsCount = state.bookings.filter(isMine).length;
 
       return `
         <div class="space-y-6 view-fade">
@@ -795,8 +755,8 @@
                   ${current ? `${formatCH(current.start)} – ${formatCH(current.end)}` : 'Heute keine Reservation'}
                 </p>
               </div>
-              <button onclick="switchTab('overview')" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
-                Zur Übersicht &rarr;
+              <button onclick="switchTab('mine')" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
+                Alle Reservationen
               </button>
             </div>
 
@@ -822,83 +782,11 @@
                 </div>
                 <p class="text-xs text-slate-500 mt-1">Eingeloggt als ${escapeHTML(state.currentUser.name)}</p>
               </div>
-              <button onclick="switchTab('mine')" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
+              <button onclick="setMineScopeFilter('mine'); switchTab('mine')" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
                 Verwalten
               </button>
             </div>
           </div>
-        </div>
-      `;
-    }
-
-    // -------------------------------------------------------------------------
-    // TAB 2: ÜBERSICHT
-    // -------------------------------------------------------------------------
-    function renderOverviewCard(booking, variant) {
-      const days = daysInclusive(booking.start, booking.end);
-      const splitBadge = formatSplitBadgeText(booking.start, booking.end);
-      const isCurrent = variant === 'current';
-      const cardBg = isCurrent ? 'bg-[#0f9d58]' : 'bg-[#0288d1]';
-      const avatarColor = getAvatarColorByName(booking.name);
-
-      return `
-        <div class="${cardBg} text-white rounded-2xl p-5 sm:p-6 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-start gap-4">
-            <div class="w-12 h-12 rounded-full overflow-hidden border border-white/30 flex items-center justify-center font-extrabold text-base shrink-0 shadow-sm" style="background-color: ${avatarColor || 'rgba(255,255,255,0.2)'};">
-              ${getAvatarInner(booking.name)}
-            </div>
-            <div>
-              <h3 class="text-lg sm:text-xl font-bold leading-snug">${escapeHTML(booking.name)}</h3>
-              <div class="text-sm text-white/90 font-medium mt-0.5">
-                ${formatCH(booking.start)} – ${formatCH(booking.end)}
-              </div>
-              ${booking.comment ? `<p class="text-xs sm:text-sm text-white/80 mt-1.5">${escapeHTML(booking.comment)}</p>` : ''}
-            </div>
-          </div>
-          <div class="flex flex-row sm:flex-col items-center sm:items-end gap-2 shrink-0">
-            <span class="px-3.5 py-1 rounded-full bg-white/20 text-white text-xs font-bold">
-              Anz. Tage: ${days}
-            </span>
-            ${splitBadge ? `<span class="px-3 py-1 rounded-full bg-slate-900/85 text-white text-[11px] font-semibold">${escapeHTML(splitBadge)}</span>` : ''}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderOverviewView() {
-      const sorted = [...state.bookings].sort((a, b) => a.start.localeCompare(b.start));
-      const activeList = sorted.filter(b => b.start <= TODAY_ISO && b.end >= TODAY_ISO);
-      const upcomingList = sorted.filter(b => b.start > TODAY_ISO);
-
-      return `
-        <div class="space-y-6 view-fade">
-          <section class="space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-lg sm:text-xl font-bold text-slate-900">Aktuelle Reservation</h2>
-              <span class="px-3 py-1 rounded-full bg-white border border-[#e2e8f0] text-xs font-semibold text-slate-600">
-                Stichtag: ${formatCH(TODAY_ISO)}
-              </span>
-            </div>
-            ${activeList.length > 0
-              ? activeList.map(b => renderOverviewCard(b, 'current')).join('')
-              : `<div class="bg-white border border-[#e2e8f0] rounded-2xl p-6 text-sm text-slate-500">Aktuell keine laufende Reservation.</div>`
-            }
-          </section>
-
-          <section class="space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-lg sm:text-xl font-bold text-slate-900">Anstehende Reservationen</h2>
-              <span class="px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-xs font-bold text-[#1a73e8]">
-                ${upcomingList.length} geplant
-              </span>
-            </div>
-            <div class="space-y-3">
-              ${upcomingList.length > 0
-                ? upcomingList.map(b => renderOverviewCard(b, 'upcoming')).join('')
-                : `<div class="bg-white border border-[#e2e8f0] rounded-2xl p-6 text-sm text-slate-500">Keine anstehenden Reservationen geplant.</div>`
-              }
-            </div>
-          </section>
         </div>
       `;
     }
@@ -1032,19 +920,35 @@
     // -------------------------------------------------------------------------
     // TAB 4: BUCHEN
     // -------------------------------------------------------------------------
+    function previewRowsHTML() {
+      const draft = state.bookingDraft;
+      const rows = state.bookings.filter(b => b.id !== draft.editingId && b.end >= TODAY_ISO);
+      if (daysInclusive(draft.start, draft.end) > 0) {
+        rows.push({ ...draft, name: draft.name || state.currentUser.name, isPreview: true });
+      }
+      return rows.sort((a, b) => a.start.localeCompare(b.start)).map(b => {
+                  const avColor = getAvatarColorByName(b.name) || '#1a73e8';
+                  return `
+                  <tr class="${b.isPreview ? 'bg-blue-50/90 text-[#1a73e8] font-semibold' : 'hover:bg-slate-50/80'}">
+                    <td class="py-3 px-3 flex items-center gap-2.5">
+                      <span class="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-white text-[10px] font-bold shrink-0" style="background-color: ${avColor};">
+                        ${getAvatarInner(b.name)}
+                      </span>
+                      <span>${escapeHTML(b.name)}</span>
+                      ${b.isPreview ? `<span class="px-2 py-0.5 rounded-full bg-[#1a73e8] text-white text-[10px] font-bold">Vorschau</span>` : ''}
+                    </td>
+                    <td class="py-3 px-3">${formatCH(b.start)}</td>
+                    <td class="py-3 px-3">${formatCH(b.end)}</td>
+                    <td class="py-3 px-3">${daysInclusive(b.start, b.end)}</td>
+                    <td class="py-3 px-3 text-slate-600">${escapeHTML(b.comment || '–')}</td>
+                  </tr>
+                `;
+                }).join('');
+    }
+
     function renderBookView() {
       const draft = state.bookingDraft;
       const draftDays = daysInclusive(draft.start, draft.end);
-
-      const baseBookings = draft.editingId
-        ? state.bookings.filter(b => b.id !== draft.editingId)
-        : [...state.bookings];
-
-      const previewRow = (draft.start && draft.end && draftDays > 0)
-        ? [{ id: '__preview__', name: draft.name || state.currentUser.name, start: draft.start, end: draft.end, comment: draft.comment, isPreview: true }]
-        : [];
-
-      const combined = [...baseBookings, ...previewRow].sort((a, b) => a.start.localeCompare(b.start));
 
       return `
         <div class="space-y-6 view-fade">
@@ -1079,8 +983,9 @@
               </div>
               <div class="sm:col-span-2 flex items-center gap-3 pt-1">
                 <button type="submit" class="w-full py-3 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold shadow-sm transition-colors">
-                  Submit
+                  Speichern
                 </button>
+                ${draft.editingId ? '<button type="button" onclick="cancelEdit()" class="px-6 py-3 rounded-full bg-slate-100 text-sm font-semibold">Abbrechen</button>' : ''}
               </div>
             </form>
           </div>
@@ -1103,24 +1008,7 @@
                 </tr>
               </thead>
               <tbody id="preview-table-body" class="divide-y divide-slate-100 text-sm">
-                ${combined.map(b => {
-                  const avColor = getAvatarColorByName(b.name) || '#1a73e8';
-                  return `
-                  <tr class="${b.isPreview ? 'bg-blue-50/90 text-[#1a73e8] font-semibold' : 'hover:bg-slate-50/80'}">
-                    <td class="py-3 px-3 flex items-center gap-2.5">
-                      <span class="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-white text-[10px] font-bold shrink-0" style="background-color: ${avColor};">
-                        ${getAvatarInner(b.name)}
-                      </span>
-                      <span>${escapeHTML(b.name)}</span>
-                      ${b.isPreview ? `<span class="px-2 py-0.5 rounded-full bg-[#1a73e8] text-white text-[10px] font-bold">Vorschau</span>` : ''}
-                    </td>
-                    <td class="py-3 px-3">${formatCH(b.start)}</td>
-                    <td class="py-3 px-3">${formatCH(b.end)}</td>
-                    <td class="py-3 px-3">${daysInclusive(b.start, b.end)}</td>
-                    <td class="py-3 px-3 text-slate-600">${escapeHTML(b.comment || '–')}</td>
-                  </tr>
-                `;
-                }).join('')}
+                ${previewRowsHTML()}
               </tbody>
             </table>
           </div>
@@ -1146,38 +1034,11 @@
         const el = document.getElementById(id);
         if (el) el.addEventListener('input', () => {
           syncDraft();
-          const base = state.bookingDraft.editingId
-            ? state.bookings.filter(b => b.id !== state.bookingDraft.editingId)
-            : [...state.bookings];
-          const days = daysInclusive(state.bookingDraft.start, state.bookingDraft.end);
-          const preview = (state.bookingDraft.start && state.bookingDraft.end && days > 0)
-            ? [{ id: '__preview__', ...state.bookingDraft, name: state.bookingDraft.name || state.currentUser.name, isPreview: true }]
-            : [];
-          const rows = [...base, ...preview].sort((a, b) => a.start.localeCompare(b.start));
-          const tbody = document.getElementById('preview-table-body');
-          if (tbody) {
-            tbody.innerHTML = rows.map(b => {
-              const avColor = getAvatarColorByName(b.name) || '#1a73e8';
-              return `
-              <tr class="${b.isPreview ? 'bg-blue-50/90 text-[#1a73e8] font-semibold' : 'hover:bg-slate-50/80'}">
-                <td class="py-3 px-3 flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-white text-[10px] font-bold shrink-0" style="background-color: ${avColor};">
-                    ${getAvatarInner(b.name)}
-                  </span>
-                  <span>${escapeHTML(b.name)}</span>
-                  ${b.isPreview ? `<span class="px-2 py-0.5 rounded-full bg-[#1a73e8] text-white text-[10px] font-bold">Vorschau</span>` : ''}
-                </td>
-                <td class="py-3 px-3">${formatCH(b.start)}</td>
-                <td class="py-3 px-3">${formatCH(b.end)}</td>
-                <td class="py-3 px-3">${daysInclusive(b.start, b.end)}</td>
-                <td class="py-3 px-3 text-slate-600">${escapeHTML(b.comment || '–')}</td>
-              </tr>
-              `;
-            }).join('');
-          }
+          document.getElementById('preview-table-body').innerHTML = previewRowsHTML();
         });
       });
 
+      let overlapOk = false;
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         syncDraft();
@@ -1186,6 +1047,14 @@
           showToast('Bitte gültiges Start- und Enddatum angeben.', 'error');
           return;
         }
+        const hits = state.bookings.filter(b => b.id !== editingId && b.start <= end && b.end >= start);
+        if (hits.length && !overlapOk) {
+          openConfirmModal('Überschneidung',
+            'In dieser Zeit ist schon gebucht: ' + hits.map(b => `${b.name} (${formatCH(b.start)} – ${formatCH(b.end)})`).join(', '),
+            () => { overlapOk = true; form.requestSubmit(); }, 'Trotzdem speichern');
+          return;
+        }
+        overlapOk = false;
         try {
           if (editingId) {
             const { data, error } = await sb
@@ -1220,7 +1089,7 @@
             end: addDays(end, 5),
             comment: ''
           };
-          switchTab('overview');
+          switchTab('mine');
         } catch (err) {
           showToast('Speichern fehlgeschlagen: ' + (err.message || err), 'error');
         }
@@ -1236,80 +1105,41 @@
     }
 
     function setMineScopeFilter(scope) {
-      if (scope === 'all' && !state.currentUser.isAdmin) return;
       state.mineScopeFilter = scope;
       render();
     }
 
     function renderMineView() {
-      const isAdmin = state.currentUser.isAdmin;
-      const scope = isAdmin ? state.mineScopeFilter : 'mine';
-      const scoped = scope === 'all'
-        ? state.bookings
-        : state.bookings.filter(b => b.name.toLowerCase() === state.currentUser.name.toLowerCase());
-
-      const upcoming = scoped.filter(b => b.end >= TODAY_ISO).sort((a, b) => a.start.localeCompare(b.start));
-      const past = scoped.filter(b => b.end < TODAY_ISO).sort((a, b) => b.start.localeCompare(a.start));
-      const list = state.mineTimeFilter === 'upcoming' ? upcoming : past;
-
-      return `
-        <div class="space-y-5 view-fade">
-          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 class="text-xl font-bold text-slate-900">Meine Reservationen</h2>
-            <div class="flex flex-col items-start sm:items-end gap-2">
-              <div class="inline-flex bg-[#f3f5f8] p-1 rounded-full border border-[#e2e8f0]">
-                <button onclick="setMineTimeFilter('upcoming')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${state.mineTimeFilter === 'upcoming' ? 'bg-[#1a73e8] text-white shadow-sm' : 'text-slate-600'}">
-                  Kommende (${upcoming.length})
-                </button>
-                <button onclick="setMineTimeFilter('past')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${state.mineTimeFilter === 'past' ? 'bg-[#1a73e8] text-white shadow-sm' : 'text-slate-600'}">
-                  Vergangene (${past.length})
-                </button>
-              </div>
-              <div class="inline-flex bg-[#f3f5f8] p-1 rounded-full border border-[#e2e8f0]">
-                <button onclick="setMineScopeFilter('mine')" class="px-3.5 py-1 rounded-full text-xs font-semibold transition-all ${scope === 'mine' ? 'bg-slate-900 text-white' : 'text-slate-600'}">
-                  Meine
-                </button>
-                ${isAdmin ? `
-                  <button onclick="setMineScopeFilter('all')" class="px-3.5 py-1 rounded-full text-xs font-semibold transition-all ${scope === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600'}">
-                    Alle
-                  </button>
-                ` : ''}
-              </div>
-            </div>
-          </div>
-
-          <div class="space-y-3">
-            ${list.length > 0 ? list.map(b => {
-              const canEdit = isAdmin || b.name.toLowerCase() === state.currentUser.name.toLowerCase();
-              const avColor = getAvatarColorByName(b.name) || '#1a73e8';
-              return `
-                <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div class="flex items-start gap-3.5">
-                    <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm" style="background-color: ${avColor};">
-                      ${getAvatarInner(b.name)}
-                    </div>
-                    <div>
-                      <div class="font-bold text-slate-900 text-base">${escapeHTML(b.name)}</div>
-                      <div class="text-sm text-slate-600 mt-0.5">${formatCH(b.start)} – ${formatCH(b.end)} · <span class="font-semibold">${daysInclusive(b.start, b.end)} Tage</span></div>
-                      ${b.comment ? `<p class="text-xs text-slate-500 mt-1">${escapeHTML(b.comment)}</p>` : ''}
-                    </div>
-                  </div>
-                  ${canEdit ? `
-                    <div class="flex items-center gap-2">
-                      <button onclick="editBooking('${b.id}')" class="px-4 py-1.5 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs font-semibold">Bearbeiten</button>
-                      <button onclick="requestDeleteBooking('${b.id}')" class="px-4 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">Löschen</button>
-                    </div>
-                  ` : ''}
-                </div>
-              `;
-            }).join('') : `
-              <div class="bg-white border border-[#e2e8f0] rounded-2xl p-6 text-center text-sm text-slate-500">
-                Keine Einträge in dieser Ansicht gefunden.
-              </div>
-            `}
-          </div>
+      const scoped = state.mineScopeFilter === 'all' ? state.bookings : state.bookings.filter(isMine);
+      const past = state.mineTimeFilter === 'past';
+      const list = scoped.filter(b => past ? b.end < TODAY_ISO : b.end >= TODAY_ISO)
+        .sort((a, b) => past ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start));
+      const pill = (on, action, text) => `<button onclick="${action}" class="px-4 py-1.5 rounded-full text-xs font-semibold ${on ? 'bg-[#1a73e8] text-white' : 'bg-white border border-[#e2e8f0] text-slate-600'}">${text}</button>`;
+  
+      return `<div class="space-y-3">
+        <h2 class="text-xl font-bold">Reservationen</h2>
+        <div class="flex flex-wrap gap-2">
+          ${pill(state.mineScopeFilter === 'all', "setMineScopeFilter('all')", 'Alle')}
+          ${pill(state.mineScopeFilter === 'mine', "setMineScopeFilter('mine')", 'Meine')}
+          <span class="w-3"></span>
+          ${pill(!past, "setMineTimeFilter('upcoming')", 'Kommende')}
+          ${pill(past, "setMineTimeFilter('past')", 'Vergangene')}
         </div>
-      `;
+        ${list.map(b => {
+          const running = b.start <= TODAY_ISO && b.end >= TODAY_ISO;
+          const canEdit = state.currentUser.isAdmin || b.userId === state.currentUser.id;
+          return `<div class="rounded-2xl border p-4 flex flex-wrap items-center gap-3 ${running ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-[#e2e8f0]'}">
+            <span class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold" style="background-color:${getAvatarColorByName(b.name) || '#1a73e8'}">${getAvatarInner(b.name)}</span>
+            <div class="flex-1 min-w-[180px]">
+              <div class="font-bold">${escapeHTML(b.name)}${running ? ' (jetzt im Chalet)' : ''}</div>
+              <div class="text-sm text-slate-600">${formatCH(b.start)} – ${formatCH(b.end)}, ${daysInclusive(b.start, b.end)} Tage</div>
+              <div class="text-xs text-slate-500">${escapeHTML(b.comment)}</div>
+            </div>
+            ${canEdit ? `<button onclick="editBooking('${b.id}')" class="px-3 py-1.5 rounded-full bg-slate-100 text-xs font-semibold">Bearbeiten</button>
+            <button onclick="requestDeleteBooking('${b.id}')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-600 text-xs font-semibold">Löschen</button>` : ''}
+          </div>`;
+        }).join('') || '<p class="text-sm text-slate-500">Keine Reservationen in dieser Ansicht.</p>'}
+      </div>`;
     }
 
     // -------------------------------------------------------------------------
@@ -1323,7 +1153,8 @@
     function renderControllingView() {
       const year = state.controllingYear;
       const totalDaysInYear = isLeapYear(year) ? 366 : 365;
-      const years = [2025, 2026, 2027];
+      const now = Number(TODAY_ISO.slice(0, 4));
+      const years = [...new Set([now, now + 1, ...state.bookings.flatMap(b => getYearSplit(b.start, b.end).map(x => x.year))])].sort();
 
       const byParty = {};
       let totalBookedDays = 0;
@@ -1356,7 +1187,7 @@
               <h2 class="text-xl font-bold text-slate-900">Controlling & Jahresauswertung</h2>
               <p class="text-xs sm:text-sm text-slate-500">Jahresgenaue Tagesabgrenzung über Silvester (01.01. – 31.12.)</p>
             </div>
-            <div class="inline-flex bg-[#f3f5f8] p-1 rounded-full border border-[#e2e8f0] w-fit">
+            <div class="inline-flex bg-[#f3f5f8] p-1 rounded-full border border-[#e2e8f0] w-fit max-w-full flex-wrap">
               ${years.map(y => `
                 <button onclick="setControllingYear(${y})" class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all ${year === y ? 'bg-[#1a73e8] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
                   ${y}
@@ -1425,26 +1256,23 @@
     // -------------------------------------------------------------------------
     // TAB 7: PROFIL & ADMIN-BENUTZERVERWALTUNG
     // -------------------------------------------------------------------------
+    // Neu zeichnen, ohne den eingetippten Namen zu verlieren
+    function rerenderProfile() {
+      const typed = document.getElementById('profile-name').value;
+      render();
+      document.getElementById('profile-name').value = typed;
+    }
+
     function selectProfileAvatarColor(color) {
       state.profileDraftColor = color;
-      render();
+      rerenderProfile();
     }
 
     function selectProfileAvatarEmoji(emoji) {
       state.profileDraftEmoji = emoji;
       state.profileDraftImage = '';
-      render();
-    }
-
-    function selectNewUserAvatarColor(color) {
-      state.newUserDraftColor = color;
-      render();
-    }
-
-    function selectNewUserAvatarEmoji(emoji) {
-      state.newUserDraftEmoji = emoji;
-      state.newUserDraftImage = '';
-      render();
+      state.profileDraftFile = null;
+      rerenderProfile();
     }
 
     /**
@@ -1473,100 +1301,23 @@
           ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
           const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
 
-          if (target === 'profile') {
+          {
             state.profileDraftImage = dataUrl;
             state.profileDraftEmoji = '';
             canvas.toBlob((blob) => { state.profileDraftFile = blob; }, 'image/jpeg', 0.82);
-          } else {
-            state.newUserDraftImage = dataUrl;
-            state.newUserDraftEmoji = '';
           }
           showToast('Foto geladen – noch speichern nicht vergessen!', 'info');
-          render();
+          rerenderProfile();
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function clearAvatarImage(target) {
-      if (target === 'profile') {
-        state.profileDraftImage = '';
-        state.profileDraftFile = null;
-      } else {
-        state.newUserDraftImage = '';
-      }
-      render();
-    }
-
-    function startEditUser(userId) {
-      const target = state.users.find(usr => usr.id === userId);
-      if (!target) return;
-      state.editingUserId = target.id;
-      state.newUserDraftColor = target.avatarColor || '#0288d1';
-      state.newUserDraftEmoji = target.avatarEmoji || '';
-      state.newUserDraftImage = target.avatarImage || '';
-      render();
-      const form = document.getElementById('create-user-form');
-      if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    function cancelEditUser() {
-      state.editingUserId = null;
-      state.newUserDraftColor = '#0288d1';
-      state.newUserDraftEmoji = '';
-      state.newUserDraftImage = '';
-      render();
-    }
-
-    function selectNewUserAvatarColor(color) {
-      state.newUserDraftColor = color;
-      render();
-    }
-
-    function selectNewUserAvatarEmoji(emoji) {
-      state.newUserDraftEmoji = emoji;
-      render();
-    }
-
-    function startEditUser(userId) {
-      const target = state.users.find(usr => usr.id === userId);
-      if (!target) return;
-      state.editingUserId = target.id;
-      state.newUserDraftColor = target.avatarColor || '#0288d1';
-      state.newUserDraftEmoji = target.avatarEmoji || '';
-      render();
-      const form = document.getElementById('create-user-form');
-      if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    function cancelEditUser() {
-      state.editingUserId = null;
-      state.newUserDraftColor = '#0288d1';
-      state.newUserDraftEmoji = '';
-      render();
-    }
-
-    function requestDeleteUser(userId) {
-      if (userId === state.currentUser.id) {
-        showToast('Du kannst deinen eigenen aktiven Account nicht löschen.', 'error');
-        return;
-      }
-      const target = state.users.find(usr => usr.id === userId);
-      if (!target) return;
-      openConfirmModal(
-        'User entfernen?',
-        `Möchtest du den Account „${target.name}“ (${target.login}) wirklich unwiderruflich löschen?`,
-        () => {
-          state.users = state.users.filter(usr => usr.id !== userId);
-          StorageService.saveUsers(state.users);
-          if (state.editingUserId === userId) {
-            state.editingUserId = null;
-          }
-          showToast(`User „${target.name}“ wurde entfernt`, 'info');
-          render();
-        }
-      );
+    function clearAvatarImage() {
+      state.profileDraftImage = '';
+      state.profileDraftFile = null;
+      rerenderProfile();
     }
 
     function renderProfileView() {
@@ -1574,11 +1325,6 @@
       const previewContent = state.profileDraftImage
         ? `<img src="${state.profileDraftImage}" alt="${escapeHTML(u.name)}" class="w-full h-full object-cover rounded-full" />`
         : (state.profileDraftEmoji || escapeHTML(getInitials(u.name)));
-      const editingUser = state.editingUserId ? state.users.find(usr => usr.id === state.editingUserId) : null;
-      const newPreviewContent = state.newUserDraftImage
-        ? `<img src="${state.newUserDraftImage}" alt="Avatar" class="w-full h-full object-cover rounded-full" />`
-        : (state.newUserDraftEmoji || (editingUser ? escapeHTML(getInitials(editingUser.name)) : 'NU'));
-
       return `
         <div class="space-y-6 view-fade">
           <!-- Eigenes Profil verwalten -->
@@ -1746,146 +1492,14 @@
         console.error('Auth-Init-Fehler:', err);
       } finally {
         state.authLoading = false;
+        document.getElementById('header-date-badge').textContent = formatCH(TODAY_ISO);
         updateHeaderUserBadge();
         updateNavButtons();
         render();
       }
     });
   </script>
-<!-- Riemä Update 3 (ersetzt frühere Updates): direkt vor </body> einfügen (nach dem bestehenden Script) -->
-<script>
-(() => {
-  const old = { render, switchTab, mapProfile, 
-    openConfirmModal, selectProfileAvatarColor, selectProfileAvatarEmoji };
-  const alias = { overview: 'mine' };
 
-  // Startwerte auf heute
-  const [y, m] = TODAY_ISO.split('-').map(Number);
-  Object.assign(state, { activeTab: 'start', calendarYear: y, calendarMonth: m - 1,
-    selectedDate: TODAY_ISO, controllingYear: y, mineScopeFilter: 'all' });
-  Object.assign(state.bookingDraft, { start: TODAY_ISO, end: addDays(TODAY_ISO, 4) });
-  document.getElementById('header-date-badge').textContent = formatCH(TODAY_ISO);
-
-  // Navigation: Start, Kalender, Reservationen, Controlling
-  ['overview', 'profile'].forEach(t =>
-    document.querySelector(`.nav-btn[data-tab="${t}"]`)?.remove());
-  const bookBtn = document.querySelector('.nav-btn[data-tab="book"]');
-  const listBtn = bookBtn.cloneNode(true);
-  listBtn.dataset.tab = 'mine';
-  listBtn.setAttribute('onclick', "switchTab('mine')");
-  listBtn.querySelector('span').textContent = 'Reservationen';
-  listBtn.querySelector('svg').innerHTML = '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>';
-  bookBtn.replaceWith(listBtn);
-
-  // "+ Buchen" als Knopf über der Navigation
-  const fab = document.createElement('button');
-  fab.textContent = '+ Buchen';
-  fab.className = 'hidden fixed right-4 bottom-20 z-40 px-5 py-3 rounded-full bg-[#1a73e8] text-white text-sm font-bold shadow-lg';
-  fab.onclick = () => switchTab('book');
-  document.body.appendChild(fab);
-  document.getElementById('app-content').style.paddingBottom = '9rem';
-
-  switchTab = (tab) => {
-    // Bearbeiten-Modus beim Verlassen beenden
-    if (state.activeTab === 'book' && tab !== 'book' && state.bookingDraft.editingId) resetDraft();
-    old.switchTab(alias[tab] || tab);
-  };
-  function resetDraft() {
-    state.bookingDraft = { editingId: null, name: state.currentUser.name,
-      start: TODAY_ISO, end: addDays(TODAY_ISO, 4), comment: '' };
-  }
-  window.cancelEdit = () => { resetDraft(); switchTab('mine'); };
-
-  render = () => {
-    state.activeTab = alias[state.activeTab] || state.activeTab;
-    old.render();
-    updateNavButtons();
-    fab.classList.toggle('hidden', !state.session || state.authLoading || state.activeTab === 'book');
-    const submit = document.querySelector('#booking-form button[type="submit"]');
-    if (submit) {
-      submit.textContent = 'Speichern';
-      if (state.bookingDraft.editingId) submit.insertAdjacentHTML('afterend',
-        '<button type="button" onclick="cancelEdit()" class="px-6 py-3 rounded-full bg-slate-100 text-sm font-semibold">Abbrechen</button>');
-    }
-  };
-
-  // Eine Liste für alle Reservationen
-  const isMine = b => b.userId === state.currentUser.id ||
-    b.name.toLowerCase() === state.currentUser.name.toLowerCase();
-
-  renderMineView = () => {
-    const scoped = state.mineScopeFilter === 'all' ? state.bookings : state.bookings.filter(isMine);
-    const past = state.mineTimeFilter === 'past';
-    const list = scoped.filter(b => past ? b.end < TODAY_ISO : b.end >= TODAY_ISO)
-      .sort((a, b) => past ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start));
-    const pill = (on, action, text) => `<button onclick="${action}" class="px-4 py-1.5 rounded-full text-xs font-semibold ${on ? 'bg-[#1a73e8] text-white' : 'bg-white border border-[#e2e8f0] text-slate-600'}">${text}</button>`;
-
-    return `<div class="space-y-3">
-      <h2 class="text-xl font-bold">Reservationen</h2>
-      <div class="flex flex-wrap gap-2">
-        ${pill(state.mineScopeFilter === 'all', "setMineScopeFilter('all')", 'Alle')}
-        ${pill(state.mineScopeFilter === 'mine', "setMineScopeFilter('mine')", 'Meine')}
-        <span class="w-3"></span>
-        ${pill(!past, "setMineTimeFilter('upcoming')", 'Kommende')}
-        ${pill(past, "setMineTimeFilter('past')", 'Vergangene')}
-      </div>
-      ${list.map(b => {
-        const running = b.start <= TODAY_ISO && b.end >= TODAY_ISO;
-        const canEdit = state.currentUser.isAdmin || b.userId === state.currentUser.id;
-        return `<div class="rounded-2xl border p-4 flex flex-wrap items-center gap-3 ${running ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-[#e2e8f0]'}">
-          <span class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold" style="background-color:${getAvatarColorByName(b.name) || '#1a73e8'}">${getAvatarInner(b.name)}</span>
-          <div class="flex-1 min-w-[180px]">
-            <div class="font-bold">${escapeHTML(b.name)}${running ? ' (jetzt im Chalet)' : ''}</div>
-            <div class="text-sm text-slate-600">${formatCH(b.start)} – ${formatCH(b.end)}, ${daysInclusive(b.start, b.end)} Tage</div>
-            <div class="text-xs text-slate-500">${escapeHTML(b.comment)}</div>
-          </div>
-          ${canEdit ? `<button onclick="editBooking('${b.id}')" class="px-3 py-1.5 rounded-full bg-slate-100 text-xs font-semibold">Bearbeiten</button>
-          <button onclick="requestDeleteBooking('${b.id}')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-600 text-xs font-semibold">Löschen</button>` : ''}
-        </div>`;
-      }).join('') || '<p class="text-sm text-slate-500">Keine Reservationen in dieser Ansicht.</p>'}
-    </div>`;
-  };
-  setMineScopeFilter = (scope) => { state.mineScopeFilter = scope; render(); };
-
-  // Profil: Name bleibt beim Wählen erhalten, Emoji ersetzt Foto
-  const keepName = fn => value => {
-    const typed = document.getElementById('profile-name')?.value;
-    fn(value);
-    if (typed !== undefined) document.getElementById('profile-name').value = typed;
-  };
-  selectProfileAvatarColor = keepName(old.selectProfileAvatarColor);
-  selectProfileAvatarEmoji = keepName(e => { state.profileDraftFile = null; old.selectProfileAvatarEmoji(e); });
-
-  // Profildaten prüfen, bevor sie ins HTML kommen
-  mapProfile = p => {
-    const u = old.mapProfile(p);
-    if (!AVATAR_EMOJIS.includes(u.avatarEmoji)) u.avatarEmoji = '';
-    if (!/^#[0-9a-f]{6}$/i.test(u.avatarColor)) u.avatarColor = '#1a73e8';
-    u.avatarImage = /^(https:|data:image\/)/.test(u.avatarImage) ? u.avatarImage.replace(/["'<>\s]/g, '') : '';
-    return u;
-  };
-
-  // Warnung bei Überschneidung
-  openConfirmModal = (title, message, onConfirm, okText = 'Löschen') => {
-    document.getElementById('confirm-ok-btn').textContent = okText;
-    old.openConfirmModal(title, message, onConfirm);
-  };
-  let confirmed = false;
-  document.addEventListener('submit', e => {
-    if (e.target.id !== 'booking-form' || confirmed) return;
-    const start = document.getElementById('book-start').value;
-    const end = document.getElementById('book-end').value;
-    const hits = state.bookings.filter(b => b.id !== state.bookingDraft.editingId && b.start <= end && b.end >= start);
-    if (!hits.length || end < start) return;
-    e.preventDefault();
-    e.stopPropagation();
-    openConfirmModal('Überschneidung',
-      'In dieser Zeit ist schon gebucht: ' + hits.map(b => `${b.name} (${formatCH(b.start)} – ${formatCH(b.end)})`).join(', '),
-      () => { confirmed = true; e.target.requestSubmit(); confirmed = false; },
-      'Trotzdem speichern');
-  }, true);
-})();
-</script>
   
 </body>
 </html>
