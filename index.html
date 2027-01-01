@@ -1,313 +1,155 @@
 <!DOCTYPE html>
-<html lang="de-CH">
+<html lang="de">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Riemä reservierä! – Chalet Riemä</title>
-  <!-- Tailwind CSS CDN -->
+  <title>Riemä reservierä!</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          colors: {
-            m3bg: '#f3f5f8',
-            m3primary: '#1a73e8',
-            m3primaryHover: '#1557b0',
-            m3border: '#e2e8f0',
-            m3green: '#0f9d58',
-            m3blue: '#0288d1',
-            m3orange: '#f57c00',
-          },
-          boxShadow: {
-            soft: '0 2px 10px rgba(15, 23, 42, 0.04)',
-            card: '0 4px 20px rgba(15, 23, 42, 0.05)',
-            nav: '0 10px 30px rgba(15, 23, 42, 0.12)',
-          }
-        }
-      }
-    };
-  </script>
-
   <style>
     body {
-      background-color: #f3f5f8;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
       color: #0f172a;
-      -webkit-tap-highlight-color: transparent;
     }
-
-    /* Sanfte Tab-Übergänge */
+    .shadow-card {
+      box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+    }
     .view-fade {
-      animation: fadeIn 0.22s ease-out;
+      animation: fadeIn 0.2s ease-out;
     }
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Custom Scrollbar für Tabellen auf Mobile */
-    .thin-scroll::-webkit-scrollbar {
-      height: 6px;
-      width: 6px;
-    }
-    .thin-scroll::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
-    }
-
-    /* Toggle Switch Styling */
-    .toggle-checkbox:checked + .toggle-track {
-      background-color: #1a73e8;
-    }
-    .toggle-checkbox:checked + .toggle-track .toggle-thumb {
-      transform: translateX(18px);
-    }
-
-    /* Sicherstellen, dass Bottom-Nav nichts verdeckt */
-    .pb-safe-nav {
-      padding-bottom: 6.5rem;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans antialiased">
-
-  <!-- ==================== TOP BAR (STICKY) ==================== -->
-  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#e2e8f0]">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <!-- Links: Smiley-Icon + Titel + Datums-Badge -->
-      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-        <button onclick="switchTab('start')" class="flex items-center gap-2.5 group focus:outline-none" title="Zur Startseite">
-          <div class="w-9 h-9 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-[#1a73e8] group-hover:scale-105 transition-transform">
-            <!-- Freundliches Smiley SVG Icon -->
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
-              <line x1="9" y1="9" x2="9.01" y2="9"></line>
-              <line x1="15" y1="9" x2="15.01" y2="9"></line>
-            </svg>
-          </div>
-          <span class="font-bold text-lg sm:text-xl tracking-tight text-slate-900">Riemä</span>
-        </button>
-
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3f5f8] border border-[#e2e8f0] text-xs font-semibold text-slate-600 whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 text-[#1a73e8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span id="header-date-badge">31.12.2026</span>
+<body class="min-h-screen flex flex-col">
+  <!-- Kopfzeile -->
+  <header id="app-header" class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#e2e8f0] hidden">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="brand-btn" class="flex items-center gap-2.5 text-left group">
+        <span class="w-9 h-9 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-[#1a73e8] font-extrabold text-sm">R</span>
+        <span class="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg group-hover:text-[#1a73e8] transition-colors">
+          Riemä reservierä!
         </span>
-      </div>
-      <!-- Rechts: Kompakter User-Avatar-Button (springt zu Profil) -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <button onclick="switchTab('profile')" id="header-user-btn" class="inline-flex items-center gap-2.5 py-1 pl-1 pr-3 rounded-full bg-[#f8fafc] hover:bg-blue-50 border border-[#e2e8f0] hover:border-blue-200 transition-all group" title="Zum Profil">
-          <div id="header-user-avatar" class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-sm">
-            DA
-          </div>
-          <div class="hidden sm:flex flex-col items-start leading-tight">
-            <span id="header-user-name" class="text-xs font-bold text-slate-900 group-hover:text-[#1a73e8] transition-colors">Dan</span>
-            <span id="header-user-role" class="text-[10px] font-semibold text-slate-500">Admin</span>
-          </div>
+      </button>
+
+      <nav class="flex items-center gap-1 sm:gap-2">
+        <button data-tab="start" class="nav-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors">Start</button>
+        <button data-tab="book" class="nav-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors">Buchen</button>
+        <button data-tab="overview" class="nav-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors">Übersicht</button>
+        <button data-tab="profile" class="nav-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors">Profil</button>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <span id="header-user-badge" class="hidden sm:inline-flex items-center gap-2 text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full"></span>
+        <button id="logout-btn" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-[#e2e8f0] text-slate-600 hover:bg-slate-50 transition-colors">
+          Abmelden
         </button>
       </div>
     </div>
   </header>
 
-  <!-- ==================== MAIN CONTENT ==================== -->
-  <main id="app-content" class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-safe-nav">
-    <!-- Inhalt wird dynamisch per JS gerendert -->
-  </main>
+  <!-- Hauptinhalt -->
+  <main id="app-content" class="flex-1"></main>
 
-  <!-- ==================== BOTTOM NAVIGATION (FIXED PILL) ==================== -->
-  <nav class="fixed bottom-4 left-0 right-0 z-40 px-3 pointer-events-none">
-    <div class="max-w-fit mx-auto bg-white/95 backdrop-blur-md border border-[#e2e8f0] rounded-full shadow-nav p-1.5 flex items-center gap-1 pointer-events-auto overflow-x-auto max-w-full">
-      <button data-tab="start" onclick="switchTab('start')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-        <span>Start</span>
-      </button>
-
-      <button data-tab="overview" onclick="switchTab('overview')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        <span>Übersicht</span>
-      </button>
-
-      <button data-tab="calendar" onclick="switchTab('calendar')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        <span>Kalender</span>
-      </button>
-
-      <button data-tab="book" onclick="switchTab('book')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-        <span>Buchen</span>
-      </button>
-
-      <button data-tab="controlling" id="nav-btn-controlling" onclick="switchTab('controlling')" class="nav-btn flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>Controlling</span>
-      </button>
-
-      <button data-tab="profile" id="nav-btn-profile" onclick="switchTab('profile')" class="nav-btn flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Profil</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- ==================== TOAST / MESSAGE BOX ==================== -->
-  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- ==================== CUSTOM CONFIRM MODAL (kein confirm()!) ==================== -->
-  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4">
-    <div class="bg-white border border-[#e2e8f0] rounded-2xl shadow-xl max-w-sm w-full p-6 view-fade">
-      <div class="w-11 h-11 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-4">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="3 6 5 6 21 6"></polyline>
-          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2"></path>
-        </svg>
-      </div>
-      <h3 class="text-lg font-bold text-slate-900 mb-1" id="confirm-title">Reservation löschen?</h3>
-      <p class="text-sm text-slate-600 mb-6" id="confirm-message">Möchtest du diesen Eintrag wirklich unwiderruflich entfernen?</p>
-      <div class="flex items-center justify-end gap-2.5">
-        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-full text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">Abbrechen</button>
-        <button id="confirm-ok-btn" class="px-5 py-2 rounded-full text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors">Löschen</button>
-      </div>
-    </div>
-  </div>
+  <!-- Toast-Benachrichtigung -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-2xl shadow-lg text-sm font-semibold text-white transition-all"></div>
 
   <script>
-    /**
-     * =========================================================================
-     * RIEMÄ RESERVIERÄ! – SUPABASE ANBINDUNG
-     * =========================================================================
-     */
+    // Supabase-Konfiguration
     const SUPABASE_URL = 'https://agkqzjynnyfcryknizyf.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_ZMF3L36rAVxLsQjNv3Tj_w_l7Z7QIBM';
+
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    const TODAY_ISO = '2026-12-31';
-
-    const AVATAR_COLORS = [
-      '#1a73e8', '#0f9d58', '#f57c00', '#e91e63',
-      '#7c3aed', '#0288d1', '#0f172a', '#d97706'
-    ];
-    const AVATAR_EMOJIS = ['', '⛷️', '🏔️', '🔥', '❄️', '🌲', '🧀', '🍷', '😎'];
 
     // Globaler App-State
     const state = {
       session: null,
       authLoading: true,
+      passwordRecoveryMode: false,
       activeTab: 'start',
-      users: [],
-      currentUser: {
-        id: '',
-        name: 'Laden...',
-        login: '',
-        role: 'user',
-        isAdmin: false,
-        avatarColor: '#1a73e8',
-        avatarEmoji: '',
-        avatarImage: ''
-      },
-      bookings: [],
-
-      // Kalender-State
-      calendarYear: 2027,
-      calendarMonth: 0, // 0 = Januar 2027
-      selectedDate: '2027-01-09',
-
-      // Buchen-Formular-State (für Live-Vorschau & Bearbeiten-Modus)
-      bookingDraft: {
-        editingId: null,
-        name: '',
-        start: '2027-01-09',
-        end: '2027-01-14',
-        comment: ''
-      },
-
-      // Tab 5 ("Meine") Filter
-      mineTimeFilter: 'upcoming', // 'upcoming' | 'past'
-      mineScopeFilter: 'mine',    // 'mine' | 'all'
-
-      // Tab 6 ("Controlling") Jahr
-      controllingYear: 2027,
-
-      // Tab 7 ("Profil") Drafts für Avatar-Auswahl
-      profileDraftColor: '#1a73e8',
-      profileDraftEmoji: '',
-      profileDraftImage: '',
-      profileDraftFile: null
+      profiles: [],
+      reservations: [],
+      currentProfile: null,
+      editingReservationId: null
     };
 
-    function mapProfile(p) {
-      return {
-        id: p.id,
-        name: p.name || p.email,
-        login: p.email || '',
-        role: p.role || 'user',
-        isAdmin: p.role === 'admin',
-        avatarColor: p.avatar_color || '#1a73e8',
-        avatarEmoji: p.avatar_emoji || '',
-        avatarImage: p.avatar_url || ''
-      };
-    }
-
-    function mapReservation(r) {
-      return {
-        id: r.id,
-        userId: r.user_id,
-        name: r.name,
-        start: r.start_date,
-        end: r.end_date,
-        comment: r.comment || ''
-      };
-    }
-
-    async function loadAllData() {
-      if (!state.session) return;
-      try {
-        const [{ data: profiles, error: pErr }, { data: reservations, error: rErr }] = await Promise.all([
-          sb.from('profiles').select('*').order('name'),
-          sb.from('reservations').select('*').order('start_date')
-        ]);
-        if (pErr) throw pErr;
-        if (rErr) throw rErr;
-
-        state.users = (profiles || []).map(mapProfile);
-        state.bookings = (reservations || []).map(mapReservation);
-
-        const me = state.users.find(u => u.id === state.session.user.id);
-        if (me) {
-          state.currentUser = me;
-          state.profileDraftColor = me.avatarColor;
-          state.profileDraftEmoji = me.avatarEmoji;
-          state.profileDraftImage = me.avatarImage;
-          if (!state.bookingDraft.editingId && !state.bookingDraft.name) {
-            state.bookingDraft.name = me.name;
-          }
-        }
-        updateHeaderUserBadge();
-      } catch (err) {
-        console.error('Supabase Ladefehler:', err);
-        showToast('Fehler beim Laden der Daten: ' + (err.message || err), 'error');
-      }
+    function showToast(message, type = 'success') {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = message;
+      el.className = 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl shadow-lg text-sm font-semibold text-white transition-all ' + (
+        type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-slate-800' : 'bg-[#1a73e8]'
+      );
+      el.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.add('hidden'), 3600);
     }
 
     function setAppChromeVisible(visible) {
-      const header = document.querySelector('header');
-      const nav = document.querySelector('nav');
-      if (header) header.classList.toggle('hidden', !visible);
-      if (nav) nav.classList.toggle('hidden', !visible);
+      const header = document.getElementById('app-header');
+      if (!header) return;
+      header.classList.toggle('hidden', !visible);
+    }
+
+    function updateNavButtons() {
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.className = 'nav-btn px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors ' + (
+          isActive ? 'bg-[#1a73e8] text-white' : 'text-slate-600 hover:bg-slate-100'
+        );
+      });
+    }
+
+    function updateHeaderUserBadge() {
+      const badge = document.getElementById('header-user-badge');
+      if (!badge) return;
+      if (!state.session) {
+        badge.textContent = '';
+        return;
+      }
+      const label = state.currentProfile?.name || state.session.user.email || 'Angemeldet';
+      badge.textContent = label;
+    }
+
+    async function loadAllData() {
+      try {
+        const [profilesRes, reservationsRes] = await Promise.all([
+          sb.from('profiles').select('*').order('name', { ascending: true }),
+          sb.from('reservations').select('*').order('start_date', { ascending: true })
+        ]);
+        if (profilesRes.error) throw profilesRes.error;
+        if (reservationsRes.error) throw reservationsRes.error;
+
+        state.profiles = profilesRes.data || [];
+        state.reservations = reservationsRes.data || [];
+        const uid = state.session?.user?.id;
+        state.currentProfile = state.profiles.find((p) => p.id === uid) || null;
+        updateHeaderUserBadge();
+      } catch (err) {
+        console.error('Fehler beim Laden der Daten:', err);
+        showToast('Daten konnten nicht geladen werden: ' + (err.message || err), 'error');
+      }
+    }
+
+    function calcDays(startStr, endStr) {
+      const s = new Date(startStr + 'T00:00:00');
+      const e = new Date(endStr + 'T00:00:00');
+      if (isNaN(s) || isNaN(e) || e < s) return 0;
+      return Math.round((e - s) / 86400000) + 1;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     function renderLoginView() {
@@ -340,6 +182,11 @@
                 <input type="password" id="login-password" required placeholder="••••••••"
                   class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] focus:ring-2 focus:ring-blue-100 outline-none text-sm font-medium transition-all" />
               </div>
+              <div class="flex justify-end">
+                <button type="button" id="forgot-password-btn" class="text-xs font-semibold text-[#1a73e8] hover:underline">
+                  Passwort vergessen?
+                </button>
+              </div>
               <button type="submit" id="login-submit-btn" class="w-full py-3 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold shadow-sm transition-colors">
                 Anmelden
               </button>
@@ -349,8 +196,61 @@
       `;
     }
 
+    function renderResetPasswordView() {
+      return `
+        <div class="min-h-[82vh] flex items-center justify-center p-4 view-fade">
+          <div class="w-full max-w-md bg-white border border-[#e2e8f0] rounded-3xl shadow-card p-6 sm:p-8 space-y-6">
+            <div class="text-center">
+              <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Neues Passwort setzen</h1>
+              <p class="text-sm text-slate-500 mt-1">Vergib ein neues Passwort für deinen Riemä-Account.</p>
+            </div>
+            <form id="reset-password-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Neues Passwort</label>
+                <input type="password" id="reset-password" required minlength="6" placeholder="Mindestens 6 Zeichen"
+                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] focus:ring-2 focus:ring-blue-100 outline-none text-sm font-medium transition-all" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Passwort bestätigen</label>
+                <input type="password" id="reset-password-confirm" required minlength="6" placeholder="Passwort wiederholen"
+                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] focus:ring-2 focus:ring-blue-100 outline-none text-sm font-medium transition-all" />
+              </div>
+              <button type="submit" id="reset-submit-btn" class="w-full py-3 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold shadow-sm transition-colors">
+                Passwort speichern
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
     function bindLoginFormEvents() {
       const form = document.getElementById('login-form');
+      const forgotBtn = document.getElementById('forgot-password-btn');
+
+      if (forgotBtn) {
+        forgotBtn.addEventListener('click', async () => {
+          const emailInput = document.getElementById('login-email');
+          const email = (emailInput ? emailInput.value : '').trim();
+          if (!email) {
+            showToast('Bitte zuerst deine E-Mail-Adresse oben eintragen.', 'error');
+            if (emailInput) emailInput.focus();
+            return;
+          }
+          forgotBtn.disabled = true;
+          try {
+            const redirectTo = window.location.origin + window.location.pathname;
+            const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+            if (error) throw error;
+            showToast('Reset-Link wurde per E-Mail gesendet.', 'info');
+          } catch (err) {
+            showToast('Reset fehlgeschlagen: ' + (err.message || err), 'error');
+          } finally {
+            forgotBtn.disabled = false;
+          }
+        });
+      }
+
       if (!form) return;
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -376,319 +276,325 @@
       });
     }
 
-    async function handleLogout() {
-      await sb.auth.signOut();
-      state.session = null;
-      state.bookings = [];
-      state.users = [];
-      state.activeTab = 'start';
-      setAppChromeVisible(false);
-      render();
-      showToast('Erfolgreich abgemeldet', 'info');
-    }
-
-    // =========================================================================
-    // DATUMS- & BERECHNUNGS-HILFSFUNKTIONEN
-    // =========================================================================
-
-    function parseISO(isoStr) {
-      const [y, m, d] = isoStr.split('-').map(Number);
-      return new Date(Date.UTC(y, m - 1, d));
-    }
-
-    function toISO(dateObj) {
-      const y = dateObj.getUTCFullYear();
-      const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getUTCDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function formatCH(isoStr) {
-      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return '–';
-      const [y, m, d] = isoStr.split('-');
-      return `${d}.${m}.${y}`;
-    }
-
-    function addDays(isoStr, days) {
-      const dt = parseISO(isoStr);
-      dt.setUTCDate(dt.getUTCDate() + days);
-      return toISO(dt);
-    }
-
-    function daysInclusive(startISO, endISO) {
-      if (!startISO || !endISO) return 0;
-      const s = parseISO(startISO);
-      const e = parseISO(endISO);
-      const diff = Math.round((e - s) / 86400000) + 1;
-      return diff > 0 ? diff : 0;
-    }
-
-    function getInitials(name) {
-      if (!name) return '??';
-      const parts = name.trim().split(/\s+/);
-      if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
-
-    function isLeapYear(year) {
-      return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
-    }
-
-    function getYearSplit(startISO, endISO) {
-      const s = parseISO(startISO);
-      const e = parseISO(endISO);
-      if (e < s) return [];
-      const counts = {};
-      const cur = new Date(s);
-      while (cur <= e) {
-        const y = cur.getUTCFullYear();
-        counts[y] = (counts[y] || 0) + 1;
-        cur.setUTCDate(cur.getUTCDate() + 1);
-      }
-      return Object.entries(counts)
-        .sort(([a], [b]) => Number(a) - Number(b))
-        .map(([year, days]) => ({ year: Number(year), days }));
-    }
-
-    function formatSplitBadgeText(startISO, endISO) {
-      const splits = getYearSplit(startISO, endISO);
-      if (splits.length <= 1) return null;
-      return splits.map(s => `${s.year}: ${s.days} T.`).join(' · ');
-    }
-
-    function getDaysInYearForBooking(booking, year) {
-      const yearStart = `${year}-01-01`;
-      const yearEnd = `${year}-12-31`;
-      const s = booking.start > yearStart ? booking.start : yearStart;
-      const e = booking.end < yearEnd ? booking.end : yearEnd;
-      if (s > e) return 0;
-      return daysInclusive(s, e);
-    }
-
-    function getBookingsOnDate(isoStr) {
-      return state.bookings.filter(b => b.start <= isoStr && b.end >= isoStr);
-    }
-
-    /**
-     * Berechnet den nächsten freien Zeitraum ab Stichtag + 1 (oder ab aktuellem Belegungsende)
-     */
-    function findNextFreePeriod() {
-      let cursor = TODAY_ISO;
-      const maxChecks = 365;
-      let startFree = null;
-      let endFree = null;
-
-      for (let i = 0; i < maxChecks; i++) {
-        const occupied = getBookingsOnDate(cursor).length > 0;
-        if (!occupied && !startFree) {
-          startFree = cursor;
-        } else if (occupied && startFree) {
-          endFree = addDays(cursor, -1);
-          break;
+    function bindResetPasswordFormEvents() {
+      const form = document.getElementById('reset-password-form');
+      if (!form) return;
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pw = document.getElementById('reset-password').value;
+        const pwConfirm = document.getElementById('reset-password-confirm').value;
+        if (pw.length < 6) {
+          showToast('Passwort muss mindestens 6 Zeichen haben.', 'error');
+          return;
         }
-        cursor = addDays(cursor, 1);
-      }
-      if (startFree && !endFree) {
-        endFree = addDays(startFree, 13);
-      }
-      return {
-        start: startFree || '2027-01-03',
-        end: endFree || '2027-01-22',
-        days: daysInclusive(startFree || '2027-01-03', endFree || '2027-01-22')
-      };
-    }
-
-    function escapeHTML(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const bg = type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-slate-800' : 'bg-[#0f9d58]';
-      toast.className = `${bg} text-white px-4 py-2.5 rounded-full shadow-lg text-sm font-semibold pointer-events-auto view-fade`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => toast.remove(), 3200);
-    }
-
-    function openConfirmModal(title, message, onConfirm) {
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-      const modal = document.getElementById('confirm-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      const okBtn = document.getElementById('confirm-ok-btn');
-      okBtn.onclick = () => {
-        closeConfirmModal();
-        if (typeof onConfirm === 'function') onConfirm();
-      };
-    }
-
-    function closeConfirmModal() {
-      const modal = document.getElementById('confirm-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function getAvatarInner(userOrName) {
-      if (typeof userOrName === 'object' && userOrName !== null) {
-        if (userOrName.avatarImage) {
-          return `<img src="${userOrName.avatarImage}" alt="${escapeHTML(userOrName.name)}" class="w-full h-full object-cover rounded-full" />`;
+        if (pw !== pwConfirm) {
+          showToast('Passwörter stimmen nicht überein.', 'error');
+          return;
         }
-        if (userOrName.avatarEmoji) return userOrName.avatarEmoji;
-        return escapeHTML(getInitials(userOrName.name));
-      }
-      const match = state.users.find(u => u.name.toLowerCase() === String(userOrName || '').toLowerCase());
-      if (match && match.avatarImage) {
-        return `<img src="${match.avatarImage}" alt="${escapeHTML(match.name)}" class="w-full h-full object-cover rounded-full" />`;
-      }
-      if (match && match.avatarEmoji) return match.avatarEmoji;
-      return escapeHTML(getInitials(userOrName));
-    }
-
-    function getAvatarColorByName(name) {
-      const match = state.users.find(u => u.name.toLowerCase() === String(name || '').toLowerCase());
-      return match ? match.avatarColor : null;
-    }
-
-    function updateHeaderUserBadge() {
-      const avatarEl = document.getElementById('header-user-avatar');
-      const nameEl = document.getElementById('header-user-name');
-      const roleEl = document.getElementById('header-user-role');
-      if (avatarEl) {
-        avatarEl.style.backgroundColor = state.currentUser.avatarColor || '#1a73e8';
-        if (state.currentUser.avatarImage) {
-          avatarEl.innerHTML = `<img src="${state.currentUser.avatarImage}" alt="${escapeHTML(state.currentUser.name)}" class="w-full h-full object-cover rounded-full" />`;
-        } else {
-          avatarEl.textContent = state.currentUser.avatarEmoji || getInitials(state.currentUser.name);
-        }
-      }
-      if (nameEl) nameEl.textContent = state.currentUser.name;
-      if (roleEl) roleEl.textContent = state.currentUser.isAdmin ? 'Admin' : 'Benutzer';
-    }
-
-    function switchActiveUser(userId) {
-      const next = state.users.find(u => u.id === userId);
-      if (!next) return;
-      state.currentUser = { ...next, isAdmin: next.role === 'admin' };
-      state.profileDraftColor = next.avatarColor;
-      state.profileDraftEmoji = next.avatarEmoji || '';
-      state.profileDraftImage = next.avatarImage || '';
-      state.bookingDraft.name = next.name;
-      if (!state.currentUser.isAdmin && state.mineScopeFilter === 'all') {
-        state.mineScopeFilter = 'mine';
-      }
-      StorageService.saveCurrentUserId(next.id);
-      updateHeaderUserBadge();
-      showToast(`Gewechselt zu ${next.name} (${state.currentUser.isAdmin ? 'Admin' : 'Benutzer'})`, 'info');
-      render();
-    }
-
-    // =========================================================================
-    // NAVIGATION & GLOBAL ACTIONS
-    // =========================================================================
-
-    function switchTab(tabId) {
-      state.activeTab = tabId;
-      updateNavButtons();
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function toggleControlling(enabled) {
-      state.controllingEnabled = enabled;
-      const ctrlBtn = document.getElementById('nav-btn-controlling');
-      if (enabled) {
-        ctrlBtn.classList.remove('hidden');
-        ctrlBtn.classList.add('flex');
-        showToast('Controlling-Modus aktiviert', 'info');
-      } else {
-        ctrlBtn.classList.add('hidden');
-        ctrlBtn.classList.remove('flex');
-        if (state.activeTab === 'controlling') {
-          state.activeTab = 'start';
-        }
-      }
-      updateNavButtons();
-      render();
-    }
-
-    function updateNavButtons() {
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isActive = btn.dataset.tab === state.activeTab;
-        if (isActive) {
-          btn.classList.add('bg-[#1a73e8]', 'text-white', 'shadow-sm');
-          btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
-        } else {
-          btn.classList.remove('bg-[#1a73e8]', 'text-white', 'shadow-sm');
-          btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+        const btn = document.getElementById('reset-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Speichere...';
+        try {
+          const { error } = await sb.auth.updateUser({ password: pw });
+          if (error) throw error;
+          state.passwordRecoveryMode = false;
+          if (window.location.hash) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+          }
+          await loadAllData();
+          setAppChromeVisible(true);
+          updateNavButtons();
+          render();
+          showToast('Passwort wurde aktualisiert!');
+        } catch (err) {
+          showToast('Passwort konnte nicht geändert werden: ' + (err.message || err), 'error');
+          btn.disabled = false;
+          btn.textContent = 'Passwort speichern';
         }
       });
     }
 
-    function bookWithDates(startISO, endISO) {
-      state.bookingDraft = {
-        editingId: null,
-        name: state.currentUser.name,
-        start: startISO,
-        end: endISO || addDays(startISO, 4),
-        comment: ''
-      };
-      switchTab('book');
+    function renderStartView() {
+      const upcoming = state.reservations.slice(0, 6);
+      return `
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 view-fade">
+          <section class="relative overflow-hidden rounded-3xl bg-slate-900 text-white p-6 sm:p-10 shadow-card">
+            <div class="relative z-10 max-w-xl space-y-3">
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/15 backdrop-blur">
+                Live verbunden mit Supabase
+              </span>
+              <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight">Chalet Riemä reservierä!</h1>
+              <p class="text-sm sm:text-base text-slate-200">
+                ${state.reservations.length} Buchungen und ${state.profiles.length} Mitglieder geladen.
+              </p>
+              <div class="pt-2 flex flex-wrap gap-3">
+                <button onclick="switchTab('book')" class="px-5 py-2.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-sm font-semibold transition-colors">
+                  Neue Buchung
+                </button>
+                <button onclick="switchTab('overview')" class="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-sm font-semibold transition-colors">
+                  Übersicht öffnen
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="bg-white border border-[#e2e8f0] rounded-3xl shadow-card p-6 space-y-4">
+            <h2 class="text-lg font-extrabold text-slate-900">Nächste Buchungen</h2>
+            ${upcoming.length === 0 ? '<p class="text-sm text-slate-500">Noch keine Buchungen vorhanden.</p>' : `
+              <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${upcoming.map((r) => `
+                  <div class="p-4 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="font-bold text-slate-900">${escapeHtml(r.name)}</span>
+                      <span class="text-xs font-semibold text-[#1a73e8]">${calcDays(r.start_date, r.end_date)} Tage</span>
+                    </div>
+                    <p class="text-xs font-medium text-slate-600">${escapeHtml(r.start_date)} – ${escapeHtml(r.end_date)}</p>
+                    ${r.comment ? `<p class="text-xs text-slate-500 pt-1">${escapeHtml(r.comment)}</p>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </section>
+        </div>
+      `;
     }
 
-    function editBooking(id) {
-      const target = state.bookings.find(b => b.id === id);
-      if (!target) return;
-      state.bookingDraft = {
-        editingId: target.id,
-        name: target.name,
-        start: target.start,
-        end: target.end,
-        comment: target.comment || ''
-      };
-      switchTab('book');
+    function renderBookView() {
+      const editing = state.reservations.find((r) => r.id === state.editingReservationId) || null;
+      const defaultName = editing?.name || state.currentProfile?.name || '';
+      return `
+        <div class="max-w-2xl mx-auto px-4 sm:px-6 py-8 view-fade">
+          <div class="bg-white border border-[#e2e8f0] rounded-3xl shadow-card p-6 sm:p-8 space-y-6">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">${editing ? 'Buchung bearbeiten' : 'Neue Buchung'}</h1>
+              <p class="text-sm text-slate-500 mt-1">Zeitraum wählen und direkt in Supabase speichern.</p>
+            </div>
+            <form id="book-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Name</label>
+                <input type="text" id="book-name" required value="${escapeHtml(defaultName)}"
+                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] text-sm font-medium outline-none focus:border-[#1a73e8]" />
+              </div>
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Startdatum</label>
+                  <input type="date" id="book-start" required value="${escapeHtml(editing?.start_date || '')}"
+                    class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] text-sm font-medium outline-none focus:border-[#1a73e8]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Enddatum</label>
+                  <input type="date" id="book-end" required value="${escapeHtml(editing?.end_date || '')}"
+                    class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] text-sm font-medium outline-none focus:border-[#1a73e8]" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Kommentar</label>
+                <textarea id="book-comment" rows="3" placeholder="Optional..."
+                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] text-sm font-medium outline-none focus:border-[#1a73e8]">${escapeHtml(editing?.comment || '')}</textarea>
+              </div>
+              <div class="flex items-center gap-3 pt-2">
+                <button type="submit" id="book-submit-btn" class="px-6 py-2.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold transition-colors">
+                  ${editing ? 'Änderungen speichern' : 'Buchung speichern'}
+                </button>
+                ${editing ? '<button type="button" id="cancel-edit-btn" class="px-4 py-2.5 rounded-full border border-[#e2e8f0] text-sm font-semibold text-slate-600 hover:bg-slate-50">Abbrechen</button>' : ''}
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
     }
 
-    function requestDeleteBooking(id) {
-      const target = state.bookings.find(b => b.id === id);
-      if (!target) return;
-      openConfirmModal(
-        'Reservation löschen?',
-        `Eintrag von ${target.name} (${formatCH(target.start)} – ${formatCH(target.end)}) wirklich entfernen?`,
-        async () => {
-          try {
-            const { error } = await sb.from('reservations').delete().eq('id', id);
-            if (error) throw error;
-            state.bookings = state.bookings.filter(b => b.id !== id);
-            showToast('Reservation wurde gelöscht', 'info');
-            render();
-          } catch (err) {
-            showToast('Löschen fehlgeschlagen: ' + (err.message || err), 'error');
-          }
+    function bindBookFormEvents() {
+      const form = document.getElementById('book-form');
+      if (!form) return;
+
+      const cancelBtn = document.getElementById('cancel-edit-btn');
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', () => {
+          state.editingReservationId = null;
+          render();
+        });
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('book-name').value.trim();
+        const start_date = document.getElementById('book-start').value;
+        const end_date = document.getElementById('book-end').value;
+        const comment = document.getElementById('book-comment').value.trim();
+        const btn = document.getElementById('book-submit-btn');
+
+        if (end_date < start_date) {
+          showToast('Enddatum muss nach dem Startdatum liegen.', 'error');
+          return;
         }
-      );
+
+        btn.disabled = true;
+        try {
+          if (state.editingReservationId) {
+            const { error } = await sb
+              .from('reservations')
+              .update({ name, start_date, end_date, comment })
+              .eq('id', state.editingReservationId);
+            if (error) throw error;
+            state.editingReservationId = null;
+            showToast('Buchung aktualisiert.');
+          } else {
+            const { error } = await sb
+              .from('reservations')
+              .insert({ user_id: state.session.user.id, name, start_date, end_date, comment });
+            if (error) throw error;
+            showToast('Buchung gespeichert.');
+          }
+          await loadAllData();
+          switchTab('overview');
+        } catch (err) {
+          showToast('Speichern fehlgeschlagen: ' + (err.message || err), 'error');
+          btn.disabled = false;
+        }
+      });
     }
 
-    function toggleAdminRole() {
-      showToast('Rollen werden in Supabase verwaltet.', 'info');
+    function renderOverviewView() {
+      const uid = state.session?.user?.id;
+      const isAdmin = state.currentProfile?.role === 'admin';
+      return `
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6 view-fade">
+          <div class="bg-white border border-[#e2e8f0] rounded-3xl shadow-card overflow-hidden">
+            <div class="p-6 border-b border-[#e2e8f0] flex items-center justify-between">
+              <h1 class="text-xl font-extrabold text-slate-900">Alle Buchungen (${state.reservations.length})</h1>
+              <button onclick="switchTab('book')" class="px-4 py-2 rounded-full bg-[#1a73e8] text-white text-xs font-semibold hover:bg-[#1557b0]">
+                + Neu
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-[#f8fafc] text-xs uppercase text-slate-500 border-b border-[#e2e8f0]">
+                  <tr>
+                    <th class="py-3 px-4">Name</th>
+                    <th class="py-3 px-4">Zeitraum</th>
+                    <th class="py-3 px-4">Tage</th>
+                    <th class="py-3 px-4">Kommentar</th>
+                    <th class="py-3 px-4 text-right">Aktionen</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#e2e8f0]">
+                  ${state.reservations.map((r) => {
+                    const canEdit = isAdmin || r.user_id === uid;
+                    return `
+                      <tr class="hover:bg-slate-50/70">
+                        <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(r.name)}</td>
+                        <td class="py-3 px-4 text-slate-600">${escapeHtml(r.start_date)} – ${escapeHtml(r.end_date)}</td>
+                        <td class="py-3 px-4 text-slate-600">${calcDays(r.start_date, r.end_date)}</td>
+                        <td class="py-3 px-4 text-slate-500">${escapeHtml(r.comment)}</td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                          ${canEdit ? `
+                            <button onclick="startEditReservation('${r.id}')" class="text-xs font-semibold text-[#1a73e8] hover:underline">Bearbeiten</button>
+                            <button onclick="deleteReservation('${r.id}')" class="text-xs font-semibold text-red-600 hover:underline">Löschen</button>
+                          ` : '<span class="text-xs text-slate-400">–</span>'}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
-    // =========================================================================
-    // VIEW RENDERER
-    // =========================================================================
+    function renderProfileView() {
+      const p = state.currentProfile || {};
+      return `
+        <div class="max-w-xl mx-auto px-4 sm:px-6 py-8 view-fade">
+          <div class="bg-white border border-[#e2e8f0] rounded-3xl shadow-card p-6 sm:p-8 space-y-6">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">Mein Profil</h1>
+              <p class="text-sm text-slate-500 mt-1">${escapeHtml(state.session?.user?.email || '')}</p>
+            </div>
+            <form id="profile-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Anzeigename</label>
+                <input type="text" id="profile-name" required value="${escapeHtml(p.name || '')}"
+                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] text-sm font-medium outline-none focus:border-[#1a73e8]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Neues Passwort (optional)</label>
+                <input type="password" id="profile-password" minlength="6" placeholder="Leer lassen, um es nicht zu ändern"
+                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] text-sm font-medium outline-none focus:border-[#1a73e8]" />
+              </div>
+              <button type="submit" id="profile-save-btn" class="px-6 py-2.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold transition-colors">
+                Profil speichern
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindProfileFormEvents() {
+      const form = document.getElementById('profile-form');
+      if (!form) return;
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('profile-name').value.trim();
+        const pw = document.getElementById('profile-password').value;
+        const btn = document.getElementById('profile-save-btn');
+        btn.disabled = true;
+        try {
+          const { error } = await sb.from('profiles').update({ name }).eq('id', state.session.user.id);
+          if (error) throw error;
+          if (pw) {
+            const { error: pwErr } = await sb.auth.updateUser({ password: pw });
+            if (pwErr) throw pwErr;
+          }
+          await loadAllData();
+          render();
+          showToast('Profil gespeichert.');
+        } catch (err) {
+          showToast('Fehler beim Speichern: ' + (err.message || err), 'error');
+          btn.disabled = false;
+        }
+      });
+    }
+
+    window.switchTab = function(tab) {
+      state.activeTab = tab;
+      updateNavButtons();
+      render();
+    };
+
+    window.startEditReservation = function(id) {
+      state.editingReservationId = id;
+      state.activeTab = 'book';
+      updateNavButtons();
+      render();
+    };
+
+    window.deleteReservation = async function(id) {
+      try {
+        const { error } = await sb.from('reservations').delete().eq('id', id);
+        if (error) throw error;
+        await loadAllData();
+        render();
+        showToast('Buchung gelöscht.');
+      } catch (err) {
+        showToast('Löschen fehlgeschlagen: ' + (err.message || err), 'error');
+      }
+    };
 
     function render() {
       const root = document.getElementById('app-content');
       if (state.authLoading) {
         setAppChromeVisible(false);
         root.innerHTML = `<div class="min-h-[80vh] flex items-center justify-center text-sm font-semibold text-slate-500">Verbinde mit Supabase...</div>`;
+        return;
+      }
+      if (state.passwordRecoveryMode) {
+        setAppChromeVisible(false);
+        root.innerHTML = renderResetPasswordView();
+        bindResetPasswordFormEvents();
         return;
       }
       if (!state.session) {
@@ -698,1048 +604,51 @@
         return;
       }
       setAppChromeVisible(true);
-      switch (state.activeTab) {
-        case 'start': root.innerHTML = renderStartView(); break;
-        case 'overview': root.innerHTML = renderOverviewView(); break;
-        case 'calendar': root.innerHTML = renderCalendarView(); break;
-        case 'book': root.innerHTML = renderBookView(); bindBookFormEvents(); break;
-        case 'mine': root.innerHTML = renderMineView(); break;
-        case 'controlling': root.innerHTML = renderControllingView(); break;
-        case 'profile': root.innerHTML = renderProfileView(); bindProfileFormEvents(); break;
-        default: root.innerHTML = renderStartView();
-      }
-    }
 
-    // -------------------------------------------------------------------------
-    // TAB 1: START
-    // -------------------------------------------------------------------------
-    function renderStartView() {
-      const currentBookings = getBookingsOnDate(TODAY_ISO);
-      const current = currentBookings[0] || null;
-      const currentDays = current ? daysInclusive(current.start, current.end) : 0;
-      const nextFree = findNextFreePeriod();
-      const myBookingsCount = state.bookings.filter(
-        b => b.name.toLowerCase() === state.currentUser.name.toLowerCase()
-      ).length;
-
-      return `
-        <div class="space-y-6 view-fade">
-          <!-- Hero Banner mit verschneitem Holzchalet bei Nacht (SVG) -->
-          <div class="relative overflow-hidden rounded-3xl border border-[#e2e8f0] bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#1e3a8a] text-white shadow-card min-h-[260px] flex flex-col justify-between p-6 sm:p-10">
-            <svg class="absolute right-0 bottom-0 h-full w-full sm:w-3/4 opacity-95 pointer-events-none" viewBox="0 0 600 320" preserveAspectRatio="xMidYMax slice" fill="none">
-              <!-- Sterne -->
-              <circle cx="90" cy="48" r="2" fill="#e2e8f0" opacity="0.8"/>
-              <circle cx="210" cy="36" r="1.5" fill="#fff" opacity="0.7"/>
-              <circle cx="340" cy="60" r="2.2" fill="#fef08a" opacity="0.8"/>
-              <circle cx="480" cy="42" r="1.8" fill="#fff" opacity="0.75"/>
-              <circle cx="535" cy="90" r="1.5" fill="#e2e8f0" opacity="0.6"/>
-              <!-- Mond -->
-              <circle cx="470" cy="78" r="28" fill="#fef9c3" opacity="0.92"/>
-              <circle cx="482" cy="70" r="25" fill="#1e3a8a" opacity="0.9"/>
-              <!-- Berge im Hintergrund -->
-              <path d="M0 245 L130 130 L260 220 L390 110 L540 215 L600 175 L600 320 L0 320 Z" fill="#1e293b"/>
-              <path d="M130 130 L165 162 L145 168 L130 154 L112 166 L98 158 Z" fill="#e2e8f0" opacity="0.75"/>
-              <path d="M390 110 L432 146 L410 152 L390 138 L370 150 L352 140 Z" fill="#e2e8f0" opacity="0.85"/>
-              <!-- Schneehügel -->
-              <path d="M0 250 Q180 210 380 255 T600 240 L600 320 L0 320 Z" fill="#f1f5f9"/>
-              <!-- Tannen -->
-              <g fill="#0f291e">
-                <polygon points="155,252 180,185 205,252"/>
-                <polygon points="163,218 180,168 197,218"/>
-                <polygon points="505,256 530,192 555,256"/>
-                <polygon points="512,222 530,174 548,222"/>
-              </g>
-              <!-- Holzchalet -->
-              <rect x="260" y="185" width="190" height="86" rx="4" fill="#5c3a21"/>
-              <polygon points="235,190 355,112 475,190" fill="#3e2723"/>
-              <!-- Schneebedecktes Dach -->
-              <path d="M230 192 L355 108 L480 192 L462 198 L355 126 L248 198 Z" fill="#f8fafc"/>
-              <!-- Kamin & Rauch -->
-              <rect x="400" y="122" width="22" height="34" fill="#475569"/>
-              <circle cx="412" cy="108" r="8" fill="#cbd5e1" opacity="0.45"/>
-              <circle cx="422" cy="94" r="11" fill="#e2e8f0" opacity="0.35"/>
-              <!-- Beleuchtete Fenster -->
-              <rect x="285" y="206" width="38" height="32" rx="3" fill="#fde047"/>
-              <line x1="304" y1="206" x2="304" y2="238" stroke="#713f12" stroke-width="2.5"/>
-              <line x1="285" y1="222" x2="323" y2="222" stroke="#713f12" stroke-width="2.5"/>
-              <rect x="387" y="206" width="38" height="32" rx="3" fill="#fde047"/>
-              <line x1="406" y1="206" x2="406" y2="238" stroke="#713f12" stroke-width="2.5"/>
-              <line x1="387" y1="222" x2="425" y2="222" stroke="#713f12" stroke-width="2.5"/>
-              <!-- Giebel-Fenster -->
-              <circle cx="355" cy="160" r="13" fill="#fde047"/>
-              <!-- Tür -->
-              <rect x="340" y="218" width="30" height="53" rx="3" fill="#3e2723"/>
-              <circle cx="364" cy="245" r="2.5" fill="#fbbf24"/>
-            </svg>
-
-            <div class="relative z-10 flex flex-wrap items-center gap-2">
-              <span class="px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-xs font-semibold">Chalet Riemä</span>
-              <span class="px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-xs font-semibold">Hoi ${escapeHTML(state.currentUser.name)}</span>
-            </div>
-
-            <div class="relative z-10 max-w-md mt-8">
-              <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">Riemä reservierä!</h1>
-              <p class="mt-2 text-sm sm:text-base text-slate-200/90">Einfache Belegungsplanung, Kalenderübersicht &amp; Silvester-Controlling für unser Chalet.</p>
-            </div>
-          </div>
-
-          <!-- 3 Info-Karten nebeneinander -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col justify-between gap-4">
-              <div>
-                <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Aktuelle Belegung</div>
-                <div class="text-xl font-extrabold text-slate-900">
-                  ${current ? `${escapeHTML(current.name)} (${currentDays} Tage)` : 'Aktuell frei'}
-                </div>
-                <p class="text-xs text-slate-500 mt-1">
-                  ${current ? `${formatCH(current.start)} – ${formatCH(current.end)}` : 'Heute keine Reservation'}
-                </p>
-              </div>
-              <button onclick="switchTab('overview')" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
-                Zur Übersicht &rarr;
-              </button>
-            </div>
-
-            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col justify-between gap-4">
-              <div>
-                <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Nächste freie Tage</div>
-                <div class="text-lg font-extrabold text-slate-900">
-                  ${formatCH(nextFree.start)} – ${formatCH(nextFree.end)}
-                </div>
-                <p class="text-xs text-slate-500 mt-1">${nextFree.days} freie Tage am Stück</p>
-              </div>
-              <button onclick="bookWithDates('${nextFree.start}', '${nextFree.end}')" class="w-fit inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors">
-                <span>Jetzt reservierä!</span>
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-              </button>
-            </div>
-
-            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col justify-between gap-4">
-              <div>
-                <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Meine Einträge</div>
-                <div class="text-xl font-extrabold text-slate-900">
-                  ${myBookingsCount} ${myBookingsCount === 1 ? 'Reservation' : 'Reservationen'}
-                </div>
-                <p class="text-xs text-slate-500 mt-1">Eingeloggt als ${escapeHTML(state.currentUser.name)}</p>
-              </div>
-              <button onclick="switchTab('mine')" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
-                Verwalten
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // -------------------------------------------------------------------------
-    // TAB 2: ÜBERSICHT
-    // -------------------------------------------------------------------------
-    function renderOverviewCard(booking, variant) {
-      const days = daysInclusive(booking.start, booking.end);
-      const splitBadge = formatSplitBadgeText(booking.start, booking.end);
-      const isCurrent = variant === 'current';
-      const cardBg = isCurrent ? 'bg-[#0f9d58]' : 'bg-[#0288d1]';
-      const avatarColor = getAvatarColorByName(booking.name);
-
-      return `
-        <div class="${cardBg} text-white rounded-2xl p-5 sm:p-6 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-start gap-4">
-            <div class="w-12 h-12 rounded-full overflow-hidden border border-white/30 flex items-center justify-center font-extrabold text-base shrink-0 shadow-sm" style="background-color: ${avatarColor || 'rgba(255,255,255,0.2)'};">
-              ${getAvatarInner(booking.name)}
-            </div>
-            <div>
-              <h3 class="text-lg sm:text-xl font-bold leading-snug">${escapeHTML(booking.name)}</h3>
-              <div class="text-sm text-white/90 font-medium mt-0.5">
-                ${formatCH(booking.start)} – ${formatCH(booking.end)}
-              </div>
-              ${booking.comment ? `<p class="text-xs sm:text-sm text-white/80 mt-1.5">${escapeHTML(booking.comment)}</p>` : ''}
-            </div>
-          </div>
-          <div class="flex flex-row sm:flex-col items-center sm:items-end gap-2 shrink-0">
-            <span class="px-3.5 py-1 rounded-full bg-white/20 text-white text-xs font-bold">
-              Anz. Tage: ${days}
-            </span>
-            ${splitBadge ? `<span class="px-3 py-1 rounded-full bg-slate-900/85 text-white text-[11px] font-semibold">${escapeHTML(splitBadge)}</span>` : ''}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderOverviewView() {
-      const sorted = [...state.bookings].sort((a, b) => a.start.localeCompare(b.start));
-      const activeList = sorted.filter(b => b.start <= TODAY_ISO && b.end >= TODAY_ISO);
-      const upcomingList = sorted.filter(b => b.start > TODAY_ISO);
-
-      return `
-        <div class="space-y-6 view-fade">
-          <section class="space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-lg sm:text-xl font-bold text-slate-900">Aktuelle Reservation</h2>
-              <span class="px-3 py-1 rounded-full bg-white border border-[#e2e8f0] text-xs font-semibold text-slate-600">
-                Stichtag: ${formatCH(TODAY_ISO)}
-              </span>
-            </div>
-            ${activeList.length > 0
-              ? activeList.map(b => renderOverviewCard(b, 'current')).join('')
-              : `<div class="bg-white border border-[#e2e8f0] rounded-2xl p-6 text-sm text-slate-500">Aktuell keine laufende Reservation.</div>`
-            }
-          </section>
-
-          <section class="space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-lg sm:text-xl font-bold text-slate-900">Anstehende Reservationen</h2>
-              <span class="px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-xs font-bold text-[#1a73e8]">
-                ${upcomingList.length} geplant
-              </span>
-            </div>
-            <div class="space-y-3">
-              ${upcomingList.length > 0
-                ? upcomingList.map(b => renderOverviewCard(b, 'upcoming')).join('')
-                : `<div class="bg-white border border-[#e2e8f0] rounded-2xl p-6 text-sm text-slate-500">Keine anstehenden Reservationen geplant.</div>`
-              }
-            </div>
-          </section>
-        </div>
-      `;
-    }
-
-    // -------------------------------------------------------------------------
-    // TAB 3: KALENDER
-    // -------------------------------------------------------------------------
-    const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-
-    function changeCalendarMonth(delta) {
-      let m = state.calendarMonth + delta;
-      let y = state.calendarYear;
-      if (m < 0) { m = 11; y -= 1; }
-      if (m > 11) { m = 0; y += 1; }
-      state.calendarMonth = m;
-      state.calendarYear = y;
-      render();
-    }
-
-    function selectCalendarDay(isoStr) {
-      state.selectedDate = isoStr;
-      render();
-    }
-
-    function renderCalendarView() {
-      const y = state.calendarYear;
-      const m = state.calendarMonth;
-      const firstDay = new Date(Date.UTC(y, m, 1));
-      const daysInMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-      // Montag = 0 ... Sonntag = 6
-      const startWeekday = (firstDay.getUTCDay() + 6) % 7;
-      const weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-
-      const cells = [];
-      for (let i = 0; i < startWeekday; i++) {
-        cells.push(`<div class="h-14 sm:h-16 rounded-xl bg-slate-50/60"></div>`);
-      }
-
-      for (let d = 1; d <= daysInMonth; d++) {
-        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const matches = getBookingsOnDate(iso);
-        const isSelected = state.selectedDate === iso;
-        const count = matches.length;
-
-        let cls = 'bg-white border-[#e2e8f0] text-slate-800 hover:border-[#1a73e8]';
-        let label = '<span class="text-[10px] font-medium text-emerald-600">Frei</span>';
-        if (count === 1) {
-          const b = matches[0];
-          const avColor = getAvatarColorByName(b.name) || '#0288d1';
-          cls = 'bg-[#e3f2fd] border-[#90caf9] text-[#01579b]';
-          label = `
-            <span class="inline-flex items-center gap-1 max-w-full px-1">
-              <span class="w-3.5 h-3.5 rounded-full overflow-hidden flex items-center justify-center text-white text-[8px] font-bold shrink-0" style="background-color: ${avColor};">${getAvatarInner(b.name)}</span>
-              <span class="text-[10px] font-semibold truncate">${escapeHTML(b.name)}</span>
-            </span>
-          `;
-        } else if (count >= 2) {
-          const miniAvatars = matches.slice(0, 2).map(b => {
-            const avColor = getAvatarColorByName(b.name) || '#f57c00';
-            return `<span class="w-4 h-4 rounded-full overflow-hidden border border-white flex items-center justify-center text-white text-[8px] font-bold -ml-1 first:ml-0 shrink-0" style="background-color: ${avColor};">${getAvatarInner(b.name)}</span>`;
-          }).join('');
-          cls = 'bg-[#fff3e0] border-[#ffb74d] text-[#e65100]';
-          label = `
-            <span class="inline-flex items-center gap-1">
-              <span class="inline-flex items-center">${miniAvatars}</span>
-              <span class="px-1.5 py-0.2 rounded-full bg-[#f57c00] text-white text-[9px] font-bold">${count}&times;</span>
-            </span>
-          `;
-        }
-
-        cells.push(`
-          <button onclick="selectCalendarDay('${iso}')" class="h-14 sm:h-16 rounded-xl border ${cls} ${isSelected ? 'ring-2 ring-[#1a73e8] ring-offset-1' : ''} flex flex-col items-center justify-center gap-0.5 p-1 transition-all">
-            <span class="text-xs sm:text-sm font-bold">${d}</span>
-            ${label}
-          </button>
-        `);
-      }
-
-      const selBookings = getBookingsOnDate(state.selectedDate);
-      const selStatus = selBookings.length === 0
-        ? 'Dieser Tag ist noch frei.'
-        : selBookings.length === 1
-          ? `Belegt von ${selBookings[0].name} (${formatCH(selBookings[0].start)} – ${formatCH(selBookings[0].end)})`
-          : `Doppelbelegung (${selBookings.length}×): ${selBookings.map(b => b.name).join(', ')}`;
-      const selAvatars = selBookings.length > 0
-        ? `<div class="flex items-center -space-x-2 mt-2">${selBookings.map(b => {
-            const avColor = getAvatarColorByName(b.name) || '#0288d1';
-            return `<span class="w-8 h-8 rounded-full overflow-hidden border-2 border-white flex items-center justify-center text-white text-xs font-bold shadow-sm" style="background-color: ${avColor};" title="${escapeHTML(b.name)}">${getAvatarInner(b.name)}</span>`;
-          }).join('')}</div>`
-        : '';
-
-      return `
-        <div class="space-y-5 view-fade">
-          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="flex items-center gap-2">
-                <button onclick="changeCalendarMonth(-1)" class="w-9 h-9 rounded-full bg-[#f3f5f8] hover:bg-slate-200 flex items-center justify-center text-slate-700 font-bold" aria-label="Vorheriger Monat">&lt;</button>
-                <h2 class="text-lg sm:text-xl font-bold text-slate-900 min-w-[160px] text-center">${MONTH_NAMES[m]} ${y}</h2>
-                <button onclick="changeCalendarMonth(1)" class="w-9 h-9 rounded-full bg-[#f3f5f8] hover:bg-slate-200 flex items-center justify-center text-slate-700 font-bold" aria-label="Nächster Monat">&gt;</button>
-              </div>
-              <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600">
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#0288d1]"></span>Belegt</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#f57c00]"></span>Doppelbelegung</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-white border border-slate-300"></span>Frei</span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-xs font-bold text-slate-500">
-              ${weekdays.map(w => `<div class="py-1">${w}</div>`).join('')}
-            </div>
-            <div class="grid grid-cols-7 gap-1.5 sm:gap-2">
-              ${cells.join('')}
-            </div>
-          </div>
-
-          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 class="text-base sm:text-lg font-bold text-slate-900">Ausgewählter Tag: ${formatCH(state.selectedDate)}</h3>
-              <p class="text-sm text-slate-600 mt-1">${escapeHTML(selStatus)}</p>
-              ${selAvatars}
-            </div>
-            <button onclick="bookWithDates('${state.selectedDate}', '${addDays(state.selectedDate, 3)}')" class="w-fit inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold shadow-sm transition-colors">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-              <span>Ab diesem Datum buchen</span>
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
-    // -------------------------------------------------------------------------
-    // TAB 4: BUCHEN
-    // -------------------------------------------------------------------------
-    function renderBookView() {
-      const draft = state.bookingDraft;
-      const draftDays = daysInclusive(draft.start, draft.end);
-
-      const baseBookings = draft.editingId
-        ? state.bookings.filter(b => b.id !== draft.editingId)
-        : [...state.bookings];
-
-      const previewRow = (draft.start && draft.end && draftDays > 0)
-        ? [{ id: '__preview__', name: draft.name || state.currentUser.name, start: draft.start, end: draft.end, comment: draft.comment, isPreview: true }]
-        : [];
-
-      const combined = [...baseBookings, ...previewRow].sort((a, b) => a.start.localeCompare(b.start));
-
-      return `
-        <div class="space-y-6 view-fade">
-          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft space-y-5">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-xl font-bold text-slate-900">${draft.editingId ? 'Reservation bearbeiten' : 'Riemä reservierä'}</h2>
-              <span id="draft-days-badge" class="px-3.5 py-1 rounded-full bg-blue-50 border border-blue-100 text-[#1a73e8] text-xs font-bold">
-                ${draftDays} ${draftDays === 1 ? 'Tag' : 'Tage'}
-              </span>
-            </div>
-
-            <form id="booking-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Name</label>
-                <input type="text" id="book-name" value="${escapeHTML(draft.name)}" required
-                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] outline-none text-sm font-medium" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Startdatum</label>
-                <input type="date" id="book-start" value="${escapeHTML(draft.start)}" required
-                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] outline-none text-sm font-medium" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Enddatum</label>
-                <input type="date" id="book-end" value="${escapeHTML(draft.end)}" required
-                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] outline-none text-sm font-medium" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Kommentar (optional)</label>
-                <input type="text" id="book-comment" value="${escapeHTML(draft.comment)}" placeholder="z. B. Skiferien, Familienwochenende..."
-                  class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] outline-none text-sm font-medium" />
-              </div>
-              <div class="sm:col-span-2 flex items-center gap-3 pt-1">
-                <button type="submit" class="w-full py-3 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold shadow-sm transition-colors">
-                  Submit
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft overflow-x-auto thin-scroll">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-              <h3 class="text-lg font-bold text-slate-900">Nächste Reservationen</h3>
-              <span class="text-xs font-semibold text-[#1a73e8] bg-blue-50 border border-blue-100 px-3 py-1 rounded-full w-fit">
-                Vorschau inklusive aktuellem Entwurf
-              </span>
-            </div>
-            <table class="w-full text-left border-collapse min-w-[520px]">
-              <thead>
-                <tr class="border-b border-[#e2e8f0] text-xs font-bold uppercase tracking-wider text-slate-500">
-                  <th class="py-2.5 px-3">Name</th>
-                  <th class="py-2.5 px-3">Start</th>
-                  <th class="py-2.5 px-3">Ende</th>
-                  <th class="py-2.5 px-3">Tage</th>
-                  <th class="py-2.5 px-3">Kommentar</th>
-                </tr>
-              </thead>
-              <tbody id="preview-table-body" class="divide-y divide-slate-100 text-sm">
-                ${combined.map(b => {
-                  const avColor = getAvatarColorByName(b.name) || '#1a73e8';
-                  return `
-                  <tr class="${b.isPreview ? 'bg-blue-50/90 text-[#1a73e8] font-semibold' : 'hover:bg-slate-50/80'}">
-                    <td class="py-3 px-3 flex items-center gap-2.5">
-                      <span class="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-white text-[10px] font-bold shrink-0" style="background-color: ${avColor};">
-                        ${getAvatarInner(b.name)}
-                      </span>
-                      <span>${escapeHTML(b.name)}</span>
-                      ${b.isPreview ? `<span class="px-2 py-0.5 rounded-full bg-[#1a73e8] text-white text-[10px] font-bold">Vorschau</span>` : ''}
-                    </td>
-                    <td class="py-3 px-3">${formatCH(b.start)}</td>
-                    <td class="py-3 px-3">${formatCH(b.end)}</td>
-                    <td class="py-3 px-3">${daysInclusive(b.start, b.end)}</td>
-                    <td class="py-3 px-3 text-slate-600">${escapeHTML(b.comment || '–')}</td>
-                  </tr>
-                `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function bindBookFormEvents() {
-      const form = document.getElementById('booking-form');
-      if (!form) return;
-
-      const syncDraft = () => {
-        state.bookingDraft.name = document.getElementById('book-name').value;
-        state.bookingDraft.start = document.getElementById('book-start').value;
-        state.bookingDraft.end = document.getElementById('book-end').value;
-        state.bookingDraft.comment = document.getElementById('book-comment').value;
-        const d = daysInclusive(state.bookingDraft.start, state.bookingDraft.end);
-        const badge = document.getElementById('draft-days-badge');
-        if (badge) badge.textContent = `${d} ${d === 1 ? 'Tag' : 'Tage'}`;
-      };
-
-      ['book-name', 'book-start', 'book-end', 'book-comment'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener('input', () => {
-          syncDraft();
-          const base = state.bookingDraft.editingId
-            ? state.bookings.filter(b => b.id !== state.bookingDraft.editingId)
-            : [...state.bookings];
-          const days = daysInclusive(state.bookingDraft.start, state.bookingDraft.end);
-          const preview = (state.bookingDraft.start && state.bookingDraft.end && days > 0)
-            ? [{ id: '__preview__', ...state.bookingDraft, name: state.bookingDraft.name || state.currentUser.name, isPreview: true }]
-            : [];
-          const rows = [...base, ...preview].sort((a, b) => a.start.localeCompare(b.start));
-          const tbody = document.getElementById('preview-table-body');
-          if (tbody) {
-            tbody.innerHTML = rows.map(b => {
-              const avColor = getAvatarColorByName(b.name) || '#1a73e8';
-              return `
-              <tr class="${b.isPreview ? 'bg-blue-50/90 text-[#1a73e8] font-semibold' : 'hover:bg-slate-50/80'}">
-                <td class="py-3 px-3 flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-white text-[10px] font-bold shrink-0" style="background-color: ${avColor};">
-                    ${getAvatarInner(b.name)}
-                  </span>
-                  <span>${escapeHTML(b.name)}</span>
-                  ${b.isPreview ? `<span class="px-2 py-0.5 rounded-full bg-[#1a73e8] text-white text-[10px] font-bold">Vorschau</span>` : ''}
-                </td>
-                <td class="py-3 px-3">${formatCH(b.start)}</td>
-                <td class="py-3 px-3">${formatCH(b.end)}</td>
-                <td class="py-3 px-3">${daysInclusive(b.start, b.end)}</td>
-                <td class="py-3 px-3 text-slate-600">${escapeHTML(b.comment || '–')}</td>
-              </tr>
-              `;
-            }).join('');
-          }
-        });
-      });
-
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        syncDraft();
-        const { editingId, name, start, end, comment } = state.bookingDraft;
-        if (!name.trim() || !start || !end || daysInclusive(start, end) <= 0) {
-          showToast('Bitte gültiges Start- und Enddatum angeben.', 'error');
-          return;
-        }
-        try {
-          if (editingId) {
-            const { data, error } = await sb
-              .from('reservations')
-              .update({ name: name.trim(), start_date: start, end_date: end, comment: comment.trim() })
-              .eq('id', editingId)
-              .select()
-              .single();
-            if (error) throw error;
-            state.bookings = state.bookings.map(b => b.id === editingId ? mapReservation(data) : b);
-            showToast('Reservation aktualisiert!');
-          } else {
-            const { data, error } = await sb
-              .from('reservations')
-              .insert({
-                user_id: state.currentUser.id,
-                name: name.trim(),
-                start_date: start,
-                end_date: end,
-                comment: comment.trim()
-              })
-              .select()
-              .single();
-            if (error) throw error;
-            state.bookings.push(mapReservation(data));
-            showToast('Reservation gespeichert!');
-          }
-          state.bookingDraft = {
-            editingId: null,
-            name: state.currentUser.name,
-            start: addDays(end, 1),
-            end: addDays(end, 5),
-            comment: ''
-          };
-          switchTab('overview');
-        } catch (err) {
-          showToast('Speichern fehlgeschlagen: ' + (err.message || err), 'error');
-        }
-      });
-    }
-
-    // -------------------------------------------------------------------------
-    // TAB 5: MEINE RESERVATIONEN
-    // -------------------------------------------------------------------------
-    function setMineTimeFilter(filter) {
-      state.mineTimeFilter = filter;
-      render();
-    }
-
-    function setMineScopeFilter(scope) {
-      if (scope === 'all' && !state.currentUser.isAdmin) return;
-      state.mineScopeFilter = scope;
-      render();
-    }
-
-    function renderMineView() {
-      const isAdmin = state.currentUser.isAdmin;
-      const scope = isAdmin ? state.mineScopeFilter : 'mine';
-      const scoped = scope === 'all'
-        ? state.bookings
-        : state.bookings.filter(b => b.name.toLowerCase() === state.currentUser.name.toLowerCase());
-
-      const upcoming = scoped.filter(b => b.end >= TODAY_ISO).sort((a, b) => a.start.localeCompare(b.start));
-      const past = scoped.filter(b => b.end < TODAY_ISO).sort((a, b) => b.start.localeCompare(a.start));
-      const list = state.mineTimeFilter === 'upcoming' ? upcoming : past;
-
-      return `
-        <div class="space-y-5 view-fade">
-          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 class="text-xl font-bold text-slate-900">Meine Reservationen</h2>
-            <div class="flex flex-col items-start sm:items-end gap-2">
-              <div class="inline-flex bg-[#f3f5f8] p-1 rounded-full border border-[#e2e8f0]">
-                <button onclick="setMineTimeFilter('upcoming')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${state.mineTimeFilter === 'upcoming' ? 'bg-[#1a73e8] text-white shadow-sm' : 'text-slate-600'}">
-                  Kommende (${upcoming.length})
-                </button>
-                <button onclick="setMineTimeFilter('past')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${state.mineTimeFilter === 'past' ? 'bg-[#1a73e8] text-white shadow-sm' : 'text-slate-600'}">
-                  Vergangene (${past.length})
-                </button>
-              </div>
-              <div class="inline-flex bg-[#f3f5f8] p-1 rounded-full border border-[#e2e8f0]">
-                <button onclick="setMineScopeFilter('mine')" class="px-3.5 py-1 rounded-full text-xs font-semibold transition-all ${scope === 'mine' ? 'bg-slate-900 text-white' : 'text-slate-600'}">
-                  Meine
-                </button>
-                ${isAdmin ? `
-                  <button onclick="setMineScopeFilter('all')" class="px-3.5 py-1 rounded-full text-xs font-semibold transition-all ${scope === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600'}">
-                    Alle
-                  </button>
-                ` : ''}
-              </div>
-            </div>
-          </div>
-
-          <div class="space-y-3">
-            ${list.length > 0 ? list.map(b => {
-              const canEdit = isAdmin || b.name.toLowerCase() === state.currentUser.name.toLowerCase();
-              const avColor = getAvatarColorByName(b.name) || '#1a73e8';
-              return `
-                <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div class="flex items-start gap-3.5">
-                    <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm" style="background-color: ${avColor};">
-                      ${getAvatarInner(b.name)}
-                    </div>
-                    <div>
-                      <div class="font-bold text-slate-900 text-base">${escapeHTML(b.name)}</div>
-                      <div class="text-sm text-slate-600 mt-0.5">${formatCH(b.start)} – ${formatCH(b.end)} · <span class="font-semibold">${daysInclusive(b.start, b.end)} Tage</span></div>
-                      ${b.comment ? `<p class="text-xs text-slate-500 mt-1">${escapeHTML(b.comment)}</p>` : ''}
-                    </div>
-                  </div>
-                  ${canEdit ? `
-                    <div class="flex items-center gap-2">
-                      <button onclick="editBooking('${b.id}')" class="px-4 py-1.5 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs font-semibold">Bearbeiten</button>
-                      <button onclick="requestDeleteBooking('${b.id}')" class="px-4 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">Löschen</button>
-                    </div>
-                  ` : ''}
-                </div>
-              `;
-            }).join('') : `
-              <div class="bg-white border border-[#e2e8f0] rounded-2xl p-6 text-center text-sm text-slate-500">
-                Keine Einträge in dieser Ansicht gefunden.
-              </div>
-            `}
-          </div>
-        </div>
-      `;
-    }
-
-    // -------------------------------------------------------------------------
-    // TAB 6: CONTROLLING
-    // -------------------------------------------------------------------------
-    function setControllingYear(year) {
-      state.controllingYear = year;
-      render();
-    }
-
-    function renderControllingView() {
-      const year = state.controllingYear;
-      const totalDaysInYear = isLeapYear(year) ? 366 : 365;
-      const years = [2025, 2026, 2027];
-
-      const byParty = {};
-      let totalBookedDays = 0;
-      const splitNotes = [];
-
-      state.bookings.forEach(b => {
-        const d = getDaysInYearForBooking(b, year);
-        if (d <= 0) return;
-        totalBookedDays += d;
-        const splits = getYearSplit(b.start, b.end);
-        const hasSplit = splits.length > 1;
-        if (hasSplit) {
-          splitNotes.push(`${formatCH(b.start)} – ${formatCH(b.end)}: ${d} Tage in ${year} angerechnet`);
-        }
-        if (!byParty[b.name]) {
-          byParty[b.name] = { name: b.name, bookings: 0, days: 0, hasSplit: false };
-        }
-        byParty[b.name].bookings += 1;
-        byParty[b.name].days += d;
-        if (hasSplit) byParty[b.name].hasSplit = true;
-      });
-
-      const rows = Object.values(byParty).sort((a, b) => b.days - a.days);
-      const rate = totalDaysInYear > 0 ? ((totalBookedDays / totalDaysInYear) * 100).toFixed(1).replace('.', ',') : '0,0';
-
-      return `
-        <div class="space-y-6 view-fade">
-          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 class="text-xl font-bold text-slate-900">Controlling & Jahresauswertung</h2>
-              <p class="text-xs sm:text-sm text-slate-500">Jahresgenaue Tagesabgrenzung über Silvester (01.01. – 31.12.)</p>
-            </div>
-            <div class="inline-flex bg-[#f3f5f8] p-1 rounded-full border border-[#e2e8f0] w-fit">
-              ${years.map(y => `
-                <button onclick="setControllingYear(${y})" class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all ${year === y ? 'bg-[#1a73e8] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
-                  ${y}
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 shadow-soft">
-              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Belegte Tage ${year}</div>
-              <div class="text-2xl font-extrabold text-slate-900">${totalBookedDays} Tage</div>
-              <p class="text-sm text-slate-500 mt-1">von ${totalDaysInYear} Tagen</p>
-            </div>
-            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 shadow-soft">
-              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Auslastungsquote</div>
-              <div class="text-2xl font-extrabold text-[#1a73e8]">${rate} %</div>
-              <p class="text-sm text-slate-500 mt-1">im Jahr ${year}</p>
-            </div>
-            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 shadow-soft">
-              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Silvester-Abgrenzung</div>
-              <div class="text-sm font-semibold text-slate-800">
-                ${splitNotes.length > 0 ? splitNotes.map(n => escapeHTML(n)).join('<br/>') : `Keine Jahreswechsel-Buchung in ${year}`}
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft overflow-x-auto thin-scroll">
-            <table class="w-full text-left border-collapse min-w-[480px]">
-              <thead>
-                <tr class="border-b border-[#e2e8f0] text-xs font-bold uppercase tracking-wider text-slate-500">
-                  <th class="py-3 px-3">Partei / Name</th>
-                  <th class="py-3 px-3">Buchungen</th>
-                  <th class="py-3 px-3">Tage in ${year}</th>
-                  <th class="py-3 px-3">Anteil %</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
-                ${rows.length > 0 ? rows.map(r => {
-                  const pct = totalBookedDays > 0 ? ((r.days / totalBookedDays) * 100).toFixed(1).replace('.', ',') : '0,0';
-                  const avColor = getAvatarColorByName(r.name) || '#1a73e8';
-                  return `
-                    <tr class="hover:bg-slate-50/80">
-                      <td class="py-3 px-3 font-semibold text-slate-900 flex items-center gap-2.5">
-                        <span class="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center text-white text-[10px] font-bold shrink-0" style="background-color: ${avColor};">
-                          ${getAvatarInner(r.name)}
-                        </span>
-                        <span>${escapeHTML(r.name)}</span>
-                        ${r.hasSplit ? `<span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-semibold">inkl. Silvester-Split</span>` : ''}
-                      </td>
-                      <td class="py-3 px-3 text-slate-700">${r.bookings}</td>
-                      <td class="py-3 px-3 font-bold text-slate-900">${r.days} T.</td>
-                      <td class="py-3 px-3 text-slate-600">${pct} %</td>
-                    </tr>
-                  `;
-                }).join('') : `
-                  <tr><td colspan="4" class="py-6 text-center text-slate-500">Keine Belegungen im Jahr ${year} vorhanden.</td></tr>
-                `}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    // -------------------------------------------------------------------------
-    // TAB 7: PROFIL & ADMIN-BENUTZERVERWALTUNG
-    // -------------------------------------------------------------------------
-    function selectProfileAvatarColor(color) {
-      state.profileDraftColor = color;
-      render();
-    }
-
-    function selectProfileAvatarEmoji(emoji) {
-      state.profileDraftEmoji = emoji;
-      state.profileDraftImage = '';
-      render();
-    }
-
-    function selectNewUserAvatarColor(color) {
-      state.newUserDraftColor = color;
-      render();
-    }
-
-    function selectNewUserAvatarEmoji(emoji) {
-      state.newUserDraftEmoji = emoji;
-      state.newUserDraftImage = '';
-      render();
-    }
-
-    /**
-     * Lädt ein Foto client-seitig, skaliert es auf max. 160x160px (Quadrat-Crop)
-     * und speichert es als JPEG Data URL für localStorage.
-     */
-    function handleAvatarUpload(event, target) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        showToast('Bitte eine gültige Bilddatei auswählen.', 'error');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const size = 160;
-          const canvas = document.createElement('canvas');
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          const minSide = Math.min(img.width, img.height);
-          const sx = (img.width - minSide) / 2;
-          const sy = (img.height - minSide) / 2;
-          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-
-          if (target === 'profile') {
-            state.profileDraftImage = dataUrl;
-            state.profileDraftEmoji = '';
-            canvas.toBlob((blob) => { state.profileDraftFile = blob; }, 'image/jpeg', 0.82);
-          } else {
-            state.newUserDraftImage = dataUrl;
-            state.newUserDraftEmoji = '';
-          }
-          showToast('Foto geladen – noch speichern nicht vergessen!', 'info');
-          render();
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearAvatarImage(target) {
-      if (target === 'profile') {
-        state.profileDraftImage = '';
-        state.profileDraftFile = null;
+      if (state.activeTab === 'book') {
+        root.innerHTML = renderBookView();
+        bindBookFormEvents();
+      } else if (state.activeTab === 'overview') {
+        root.innerHTML = renderOverviewView();
+      } else if (state.activeTab === 'profile') {
+        root.innerHTML = renderProfileView();
+        bindProfileFormEvents();
       } else {
-        state.newUserDraftImage = '';
+        root.innerHTML = renderStartView();
       }
-      render();
     }
 
-    function startEditUser(userId) {
-      const target = state.users.find(usr => usr.id === userId);
-      if (!target) return;
-      state.editingUserId = target.id;
-      state.newUserDraftColor = target.avatarColor || '#0288d1';
-      state.newUserDraftEmoji = target.avatarEmoji || '';
-      state.newUserDraftImage = target.avatarImage || '';
-      render();
-      const form = document.getElementById('create-user-form');
-      if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    document.addEventListener('DOMContentLoaded', async () => {
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => window.switchTab(btn.dataset.tab));
+      });
+      document.getElementById('brand-btn')?.addEventListener('click', () => window.switchTab('start'));
+      document.getElementById('logout-btn')?.addEventListener('click', async () => {
+        await sb.auth.signOut();
+        state.session = null;
+        state.currentProfile = null;
+        state.editingReservationId = null;
+        render();
+        showToast('Abgemeldet.', 'info');
+      });
 
-    function cancelEditUser() {
-      state.editingUserId = null;
-      state.newUserDraftColor = '#0288d1';
-      state.newUserDraftEmoji = '';
-      state.newUserDraftImage = '';
-      render();
-    }
-
-    function selectNewUserAvatarColor(color) {
-      state.newUserDraftColor = color;
-      render();
-    }
-
-    function selectNewUserAvatarEmoji(emoji) {
-      state.newUserDraftEmoji = emoji;
-      render();
-    }
-
-    function startEditUser(userId) {
-      const target = state.users.find(usr => usr.id === userId);
-      if (!target) return;
-      state.editingUserId = target.id;
-      state.newUserDraftColor = target.avatarColor || '#0288d1';
-      state.newUserDraftEmoji = target.avatarEmoji || '';
-      render();
-      const form = document.getElementById('create-user-form');
-      if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    function cancelEditUser() {
-      state.editingUserId = null;
-      state.newUserDraftColor = '#0288d1';
-      state.newUserDraftEmoji = '';
-      render();
-    }
-
-    function requestDeleteUser(userId) {
-      if (userId === state.currentUser.id) {
-        showToast('Du kannst deinen eigenen aktiven Account nicht löschen.', 'error');
-        return;
-      }
-      const target = state.users.find(usr => usr.id === userId);
-      if (!target) return;
-      openConfirmModal(
-        'User entfernen?',
-        `Möchtest du den Account „${target.name}“ (${target.login}) wirklich unwiderruflich löschen?`,
-        () => {
-          state.users = state.users.filter(usr => usr.id !== userId);
-          StorageService.saveUsers(state.users);
-          if (state.editingUserId === userId) {
-            state.editingUserId = null;
-          }
-          showToast(`User „${target.name}“ wurde entfernt`, 'info');
+      sb.auth.onAuthStateChange(async (event, session) => {
+        state.session = session;
+        if (event === 'PASSWORD_RECOVERY') {
+          state.passwordRecoveryMode = true;
+          state.authLoading = false;
           render();
         }
-      );
-    }
+      });
 
-    function renderProfileView() {
-      const u = state.currentUser;
-      const previewContent = state.profileDraftImage
-        ? `<img src="${state.profileDraftImage}" alt="${escapeHTML(u.name)}" class="w-full h-full object-cover rounded-full" />`
-        : (state.profileDraftEmoji || escapeHTML(getInitials(u.name)));
-      const editingUser = state.editingUserId ? state.users.find(usr => usr.id === state.editingUserId) : null;
-      const newPreviewContent = state.newUserDraftImage
-        ? `<img src="${state.newUserDraftImage}" alt="Avatar" class="w-full h-full object-cover rounded-full" />`
-        : (state.newUserDraftEmoji || (editingUser ? escapeHTML(getInitials(editingUser.name)) : 'NU'));
-
-      return `
-        <div class="space-y-6 view-fade">
-          <!-- Eigenes Profil verwalten -->
-          <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft space-y-5">
-            <div class="flex items-center gap-4">
-              <div class="w-16 h-16 rounded-full overflow-hidden flex items-center justify-center text-white text-2xl font-bold shadow-sm shrink-0" style="background-color: ${state.profileDraftColor};">
-                ${previewContent}
-              </div>
-              <div>
-                <h2 class="text-xl font-bold text-slate-900">Mein Profil</h2>
-                <p class="text-xs sm:text-sm text-slate-500">${escapeHTML(u.login)} · <span class="font-semibold uppercase">${u.isAdmin ? 'Admin' : 'User'}</span></p>
-              </div>
-            </div>
-
-            <form id="profile-form" class="space-y-5">
-              <!-- Avatar-Foto, Farbe & Emoji -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="sm:col-span-2 flex flex-wrap items-center gap-2.5">
-                  <label class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 border border-[#e2e8f0] text-slate-800 text-xs font-semibold cursor-pointer transition-colors">
-                    <svg class="w-4 h-4 text-[#1a73e8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    <span>Foto hochladen</span>
-                    <input type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event, 'profile')" />
-                  </label>
-                  ${state.profileDraftImage ? `
-                    <button type="button" onclick="clearAvatarImage('profile')" class="px-3.5 py-2 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition-colors">
-                      Foto entfernen
-                    </button>
-                  ` : ''}
-                  <span class="text-[11px] text-slate-400">Wird automatisch quadratisch zugeschnitten.</span>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Avatar-Farbe</label>
-                  <div class="flex flex-wrap gap-2">
-                    ${AVATAR_COLORS.map(c => `
-                      <button type="button" onclick="selectProfileAvatarColor('${c}')" style="background-color: ${c};"
-                        class="w-7 h-7 rounded-full transition-transform hover:scale-110 ${state.profileDraftColor === c ? 'ring-2 ring-offset-2 ring-[#1a73e8]' : ''}">
-                      </button>
-                    `).join('')}
-                  </div>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Emoji / Initialen</label>
-                  <div class="flex flex-wrap gap-1.5">
-                    ${AVATAR_EMOJIS.map(em => `
-                      <button type="button" onclick="selectProfileAvatarEmoji('${em}')"
-                        class="h-8 px-2.5 rounded-full text-xs font-semibold border transition-all ${!state.profileDraftImage && state.profileDraftEmoji === em ? 'bg-[#1a73e8] text-white border-[#1a73e8]' : 'bg-[#f8fafc] text-slate-700 border-[#e2e8f0] hover:bg-slate-100'}">
-                        ${em || 'Init.'}
-                      </button>
-                    `).join('')}
-                  </div>
-                </div>
-              </div>
-
-              <!-- Anzeigename & Passwort -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="sm:col-span-2">
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Anzeigename</label>
-                  <input type="text" id="profile-name" value="${escapeHTML(u.name)}" required
-                    class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] focus:ring-2 focus:ring-blue-100 outline-none text-sm font-medium transition-all" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Neues Passwort (optional)</label>
-                  <input type="password" id="profile-password" placeholder="Leer lassen = unverändert"
-                    class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] focus:ring-2 focus:ring-blue-100 outline-none text-sm font-medium transition-all" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Passwort bestätigen</label>
-                  <input type="password" id="profile-password-confirm" placeholder="Neues Passwort wiederholen"
-                    class="w-full px-4 py-2.5 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] focus:bg-white focus:border-[#1a73e8] focus:ring-2 focus:ring-blue-100 outline-none text-sm font-medium transition-all" />
-                </div>
-              </div>
-
-              <button type="submit" class="w-full sm:w-auto px-7 py-2.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-sm font-semibold shadow-sm transition-colors">
-                Profil speichern
-              </button>
-              <button type="button" onclick="handleLogout()" class="w-full sm:w-auto sm:ml-2 px-6 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors">
-                Abmelden
-              </button>
-            </form>
-          </div>
-        </div>
-      `;
-    }
-
-    function bindProfileFormEvents() {
-      const profileForm = document.getElementById('profile-form');
-      if (profileForm) {
-        profileForm.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const newName = document.getElementById('profile-name').value.trim();
-          const pw = document.getElementById('profile-password').value;
-          const pwConfirm = document.getElementById('profile-password-confirm').value;
-
-          if (!newName) {
-            showToast('Anzeigename darf nicht leer sein.', 'error');
-            return;
-          }
-          if (pw || pwConfirm) {
-            if (pw.length < 6) {
-              showToast('Passwort muss mindestens 6 Zeichen haben.', 'error');
-              return;
-            }
-            if (pw !== pwConfirm) {
-              showToast('Passwörter stimmen nicht überein.', 'error');
-              return;
-            }
-          }
-
-          try {
-            let finalAvatarUrl = state.profileDraftImage;
-            if (state.profileDraftFile) {
-              const path = `${state.currentUser.id}/avatar.jpg`;
-              const { error: upErr } = await sb.storage
-                .from('avatars')
-                .upload(path, state.profileDraftFile, { upsert: true, contentType: 'image/jpeg' });
-              if (upErr) throw upErr;
-              const { data: pub } = sb.storage.from('avatars').getPublicUrl(path);
-              finalAvatarUrl = pub.publicUrl + '?t=' + Date.now();
-              state.profileDraftFile = null;
-            }
-
-            const { data: updatedProfile, error: profErr } = await sb
-              .from('profiles')
-              .update({
-                name: newName,
-                avatar_color: state.profileDraftColor,
-                avatar_emoji: state.profileDraftEmoji,
-                avatar_url: finalAvatarUrl
-              })
-              .eq('id', state.currentUser.id)
-              .select()
-              .single();
-            if (profErr) throw profErr;
-
-            if (pw) {
-              const { error: pwErr } = await sb.auth.updateUser({ password: pw });
-              if (pwErr) throw pwErr;
-            }
-
-            const mapped = mapProfile(updatedProfile);
-            state.currentUser = mapped;
-            state.users = state.users.map(u => u.id === mapped.id ? mapped : u);
-            state.profileDraftImage = mapped.avatarImage;
-            updateHeaderUserBadge();
-            showToast('Profil erfolgreich in Supabase gespeichert!');
-            render();
-          } catch (err) {
-            showToast('Profil konnte nicht gespeichert werden: ' + (err.message || err), 'error');
-          }
-        });
-      }
-    }
-
-    // =========================================================================
-    // INITIALISIERUNG
-    // =========================================================================
-    document.addEventListener('DOMContentLoaded', async () => {
       try {
+        const hash = window.location.hash || '';
+        if (hash.includes('type=recovery')) {
+          state.passwordRecoveryMode = true;
+        }
         const { data: { session } } = await sb.auth.getSession();
         state.session = session;
-        if (session) {
+        if (session && !state.passwordRecoveryMode) {
           await loadAllData();
         }
       } catch (err) {
