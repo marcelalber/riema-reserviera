@@ -168,7 +168,7 @@
 
       <button data-tab="mine" onclick="switchTab('mine')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-        <span>Reservationen</span>
+        <span>Meine</span>
       </button>
 
       <button data-tab="controlling" id="nav-btn-controlling" onclick="switchTab('controlling')" class="nav-btn flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
@@ -256,10 +256,6 @@
         end: addDays(TODAY_ISO, 4),
         comment: ''
       },
-
-      // Tab 5 ("Meine") Filter
-      mineTimeFilter: 'upcoming', // 'upcoming' | 'past'
-      mineScopeFilter: 'all',
 
       // Tab 6 ("Controlling") Jahr
       controllingYear: Number(TODAY_ISO.slice(0, 4)),
@@ -751,8 +747,8 @@
                   ${current ? `${formatCH(current.start)} – ${formatCH(current.end)}` : 'Niemand da. Nicht mal einer, der heizt.'}
                 </p>
               </div>
-              <button onclick="switchTab('mine')" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
-                Alle Reservationen
+              <button onclick="switchTab('calendar')" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
+                Zum Kalender
               </button>
             </div>
 
@@ -778,7 +774,7 @@
                 </div>
                 <p class="text-xs text-slate-500 mt-1">Eingeloggt als ${escapeHTML(state.currentUser.name)}</p>
               </div>
-              <button onclick="setMineScopeFilter('mine'); switchTab('mine')" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
+              <button onclick="switchTab('mine')" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
                 Verwalten
               </button>
             </div>
@@ -1103,33 +1099,15 @@
     // -------------------------------------------------------------------------
     // TAB 5: MEINE RESERVATIONEN
     // -------------------------------------------------------------------------
-    function setMineTimeFilter(filter) {
-      state.mineTimeFilter = filter;
-      render();
-    }
 
-    function setMineScopeFilter(scope) {
-      state.mineScopeFilter = scope;
-      render();
-    }
 
     function renderMineView() {
-      const scoped = state.mineScopeFilter === 'all' ? state.bookings : state.bookings.filter(isMine);
-      const past = state.mineTimeFilter === 'past';
-      const list = scoped.filter(b => past ? b.end < TODAY_ISO : b.end >= TODAY_ISO)
-        .sort((a, b) => past ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start));
-      const pill = (on, action, text) => `<button onclick="${action}" class="px-4 py-1.5 rounded-full text-xs font-semibold ${on ? 'bg-[#1a73e8] text-white' : 'bg-white border border-[#e2e8f0] text-slate-600'}">${text}</button>`;
-  
+      // Nur eigene, jüngstes Datum zuoberst
+      const list = state.bookings.filter(isMine).sort((a, b) => b.start.localeCompare(a.start));
+
       return `<div class="space-y-3">
-        <h2 class="text-xl font-bold">Reservationen</h2>
-        <div class="flex flex-wrap gap-2">
-          ${pill(state.mineScopeFilter === 'all', "setMineScopeFilter('all')", 'Alle')}
-          ${pill(state.mineScopeFilter === 'mine', "setMineScopeFilter('mine')", 'Meine')}
-          <span class="w-3"></span>
-          ${pill(!past, "setMineTimeFilter('upcoming')", 'Kommende')}
-          ${pill(past, "setMineTimeFilter('past')", 'Vergangene')}
-        </div>
-        ${list.map(b => {
+        <h2 class="text-xl font-bold">Meine Reservationen</h2>
+      ${list.map(b => {
           const running = b.start <= TODAY_ISO && b.end >= TODAY_ISO;
           const canEdit = state.currentUser.isAdmin || b.userId === state.currentUser.id;
           return `<div class="rounded-2xl border p-4 flex flex-wrap items-center gap-3 ${running ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-[#e2e8f0]'}">
