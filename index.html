@@ -1752,5 +1752,145 @@
       }
     });
   </script>
+<!-- Riemä Update 1: direkt vor </body> einfügen (nach dem bestehenden Script) -->
+<script>
+(() => {
+  const old = { render, switchTab, mapProfile, renderCalendarView, renderProfileView,
+    openConfirmModal, selectProfileAvatarColor, selectProfileAvatarEmoji };
+  const alias = { start: 'calendar', overview: 'mine' };
+
+  // Startwerte auf heute
+  const [y, m] = TODAY_ISO.split('-').map(Number);
+  Object.assign(state, { activeTab: 'calendar', calendarYear: y, calendarMonth: m - 1,
+    selectedDate: TODAY_ISO, controllingYear: y, mineScopeFilter: 'all' });
+  Object.assign(state.bookingDraft, { start: TODAY_ISO, end: addDays(TODAY_ISO, 4) });
+  document.getElementById('header-date-badge').textContent = formatCH(TODAY_ISO);
+
+  // Navigation: Kalender, Buchen, Reservationen
+  ['start', 'overview', 'controlling', 'profile'].forEach(t =>
+    document.querySelector(`.nav-btn[data-tab="${t}"]`)?.remove());
+  const bookBtn = document.querySelector('.nav-btn[data-tab="book"]');
+  const listBtn = bookBtn.cloneNode(true);
+  listBtn.dataset.tab = 'mine';
+  listBtn.setAttribute('onclick', "switchTab('mine')");
+  listBtn.querySelector('span').textContent = 'Reservationen';
+  listBtn.querySelector('svg').innerHTML = '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>';
+  bookBtn.after(listBtn);
+
+  switchTab = (tab) => {
+    // Bearbeiten-Modus beim Verlassen beenden
+    if (state.activeTab === 'book' && tab !== 'book' && state.bookingDraft.editingId) resetDraft();
+    old.switchTab(alias[tab] || tab);
+  };
+  function resetDraft() {
+    state.bookingDraft = { editingId: null, name: state.currentUser.name,
+      start: TODAY_ISO, end: addDays(TODAY_ISO, 4), comment: '' };
+  }
+  window.cancelEdit = () => { resetDraft(); switchTab('mine'); };
+
+  render = () => {
+    state.activeTab = alias[state.activeTab] || state.activeTab;
+    old.render();
+    updateNavButtons();
+    const submit = document.querySelector('#booking-form button[type="submit"]');
+    if (submit) {
+      submit.textContent = 'Speichern';
+      if (state.bookingDraft.editingId) submit.insertAdjacentHTML('afterend',
+        '<button type="button" onclick="cancelEdit()" class="px-6 py-3 rounded-full bg-slate-100 text-sm font-semibold">Abbrechen</button>');
+    }
+  };
+
+  // Kalender mit Statuszeile
+  renderCalendarView = () => {
+    const now = getBookingsOnDate(TODAY_ISO).map(b => escapeHTML(b.name)).join(', ');
+    const free = findNextFreePeriod();
+    return `<div class="bg-white border border-[#e2e8f0] rounded-2xl px-5 py-3 mb-4 text-sm">
+        <strong>Heute: ${now ? 'belegt von ' + now : 'frei'}</strong><br>
+        Nächste freie Tage: ${formatCH(free.start)} – ${formatCH(free.end)}
+      </div>` + old.renderCalendarView();
+  };
+
+  // Eine Liste für alle Reservationen
+  const isMine = b => b.userId === state.currentUser.id ||
+    b.name.toLowerCase() === state.currentUser.name.toLowerCase();
+
+  renderMineView = () => {
+    const scoped = state.mineScopeFilter === 'all' ? state.bookings : state.bookings.filter(isMine);
+    const past = state.mineTimeFilter === 'past';
+    const list = scoped.filter(b => past ? b.end < TODAY_ISO : b.end >= TODAY_ISO)
+      .sort((a, b) => past ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start));
+    const pill = (on, action, text) => `<button onclick="${action}" class="px-4 py-1.5 rounded-full text-xs font-semibold ${on ? 'bg-[#1a73e8] text-white' : 'bg-white border border-[#e2e8f0] text-slate-600'}">${text}</button>`;
+
+    return `<div class="space-y-3">
+      <h2 class="text-xl font-bold">Reservationen</h2>
+      <div class="flex flex-wrap gap-2">
+        ${pill(state.mineScopeFilter === 'all', "setMineScopeFilter('all')", 'Alle')}
+        ${pill(state.mineScopeFilter === 'mine', "setMineScopeFilter('mine')", 'Meine')}
+        <span class="w-3"></span>
+        ${pill(!past, "setMineTimeFilter('upcoming')", 'Kommende')}
+        ${pill(past, "setMineTimeFilter('past')", 'Vergangene')}
+      </div>
+      ${list.map(b => {
+        const running = b.start <= TODAY_ISO && b.end >= TODAY_ISO;
+        const canEdit = state.currentUser.isAdmin || b.userId === state.currentUser.id;
+        return `<div class="rounded-2xl border p-4 flex flex-wrap items-center gap-3 ${running ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-[#e2e8f0]'}">
+          <span class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold" style="background-color:${getAvatarColorByName(b.name) || '#1a73e8'}">${getAvatarInner(b.name)}</span>
+          <div class="flex-1 min-w-[180px]">
+            <div class="font-bold">${escapeHTML(b.name)}${running ? ' (jetzt im Chalet)' : ''}</div>
+            <div class="text-sm text-slate-600">${formatCH(b.start)} – ${formatCH(b.end)}, ${daysInclusive(b.start, b.end)} Tage</div>
+            <div class="text-xs text-slate-500">${escapeHTML(b.comment)}</div>
+          </div>
+          ${canEdit ? `<button onclick="editBooking('${b.id}')" class="px-3 py-1.5 rounded-full bg-slate-100 text-xs font-semibold">Bearbeiten</button>
+          <button onclick="requestDeleteBooking('${b.id}')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-600 text-xs font-semibold">Löschen</button>` : ''}
+        </div>`;
+      }).join('') || '<p class="text-sm text-slate-500">Keine Reservationen in dieser Ansicht.</p>'}
+    </div>`;
+  };
+  setMineScopeFilter = (scope) => { state.mineScopeFilter = scope; render(); };
+
+  // Jahresauswertung im Profil
+  renderProfileView = () => old.renderProfileView() +
+    '<button onclick="switchTab(\'controlling\')" class="mt-4 px-5 py-2.5 rounded-full bg-white border border-[#e2e8f0] text-sm font-semibold">Jahresauswertung ansehen</button>';
+
+  // Profil: Name bleibt beim Wählen erhalten, Emoji ersetzt Foto
+  const keepName = fn => value => {
+    const typed = document.getElementById('profile-name')?.value;
+    fn(value);
+    if (typed !== undefined) document.getElementById('profile-name').value = typed;
+  };
+  selectProfileAvatarColor = keepName(old.selectProfileAvatarColor);
+  selectProfileAvatarEmoji = keepName(e => { state.profileDraftFile = null; old.selectProfileAvatarEmoji(e); });
+
+  // Profildaten prüfen, bevor sie ins HTML kommen
+  mapProfile = p => {
+    const u = old.mapProfile(p);
+    if (!AVATAR_EMOJIS.includes(u.avatarEmoji)) u.avatarEmoji = '';
+    if (!/^#[0-9a-f]{6}$/i.test(u.avatarColor)) u.avatarColor = '#1a73e8';
+    u.avatarImage = /^(https:|data:image\/)/.test(u.avatarImage) ? u.avatarImage.replace(/["'<>\s]/g, '') : '';
+    return u;
+  };
+
+  // Warnung bei Überschneidung
+  openConfirmModal = (title, message, onConfirm, okText = 'Löschen') => {
+    document.getElementById('confirm-ok-btn').textContent = okText;
+    old.openConfirmModal(title, message, onConfirm);
+  };
+  let confirmed = false;
+  document.addEventListener('submit', e => {
+    if (e.target.id !== 'booking-form' || confirmed) return;
+    const start = document.getElementById('book-start').value;
+    const end = document.getElementById('book-end').value;
+    const hits = state.bookings.filter(b => b.id !== state.bookingDraft.editingId && b.start <= end && b.end >= start);
+    if (!hits.length || end < start) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openConfirmModal('Überschneidung',
+      'In dieser Zeit ist schon gebucht: ' + hits.map(b => `${b.name} (${formatCH(b.start)} – ${formatCH(b.end)})`).join(', '),
+      () => { confirmed = true; e.target.requestSubmit(); confirmed = false; },
+      'Trotzdem speichern');
+  }, true);
+})();
+</script>
+  
 </body>
 </html>
