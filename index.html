@@ -227,6 +227,7 @@
       session: null,
       authLoading: true,
       activeTab: 'start',
+      viewAs: null, // User-ID, wenn ein Admin die Ansicht eines anderen prüft
       users: [],
       currentUser: {
         id: '',
@@ -307,7 +308,7 @@
         state.users = (profiles || []).map(mapProfile);
         state.bookings = (reservations || []).map(mapReservation);
 
-        const me = state.users.find(u => u.id === state.session.user.id);
+        const me = state.users.find(u => u.id === (state.viewAs || state.session.user.id));
         if (me) {
           state.currentUser = me;
           state.profileDraftColor = me.avatarColor;
@@ -388,6 +389,7 @@
 
     async function handleLogout() {
       await sb.auth.signOut();
+      state.viewAs = null;
       state.session = null;
       state.bookings = [];
       state.users = [];
@@ -662,8 +664,9 @@
         `Eintrag von ${target.name} (${formatCH(target.start)} – ${formatCH(target.end)}) wirklich entfernen?`,
         async () => {
           try {
-            const { error } = await sb.from('reservations').delete().eq('id', id);
+            const { data: gone, error } = await sb.from('reservations').delete().eq('id', id).select();
             if (error) throw error;
+            if (!gone.length) throw new Error('keine Berechtigung');
             state.bookings = state.bookings.filter(b => b.id !== id);
             showToast('Reservation wurde gelöscht', 'info');
             render();
@@ -701,8 +704,21 @@
         case 'book': root.innerHTML = renderBookView(); bindBookFormEvents(); break;
         case 'mine': root.innerHTML = renderMineView(); break;
         case 'controlling': root.innerHTML = renderControllingView(); break;
-        case 'profile': root.innerHTML = renderProfileView(); bindProfileFormEvents(); break;
+        case 'admin': root.innerHTML = isRealAdmin() && !state.viewAs ? renderAdminView() : renderStartView(); break;
+        case 'profile':
+          if (state.viewAs) {
+            root.innerHTML = '<p class="text-sm text-slate-500">Im Modus „Ansehen als“ ist das Profil gesperrt.</p>';
+          } else {
+            root.innerHTML = renderProfileView() + (isRealAdmin() ? '<button onclick="switchTab(\'admin\')" class="mt-4 px-6 py-3 rounded-full bg-slate-900 text-white text-sm font-semibold">Admin-Bereich öffnen</button>' : '');
+            bindProfileFormEvents();
+          }
+          break;
         default: root.innerHTML = renderStartView();
+      }
+      if (state.viewAs) {
+        root.insertAdjacentHTML('afterbegin', `<div class="mb-4 rounded-2xl bg-red-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+          <span>Ansicht als ${escapeHTML(state.currentUser.name)}. Änderungen sind echt!</span>
+          <button onclick="viewAsUser(null)" class="underline">Zurück zu mir</button></div>`);
       }
     }
 
@@ -1473,6 +1489,74 @@
       if (state.activeTab !== 'book') render();
       else document.getElementById('preview-table-body').innerHTML = previewRowsHTML();
     });
+
+    // -------------------------------------------------------------------------
+    // ADMIN-BEREICH
+    // -------------------------------------------------------------------------
+    function isRealAdmin() {
+      return !!state.users.find(u => u.id === state.session?.user?.id)?.isAdmin;
+    }
+
+    function viewAsUser(id) {
+      if (!isRealAdmin()) return;
+      const next = state.users.find(u => u.id === (id || state.session.user.id));
+      state.viewAs = id;
+      state.currentUser = next;
+      state.profileDraftColor = next.avatarColor;
+      state.profileDraftEmoji = next.avatarEmoji;
+      state.profileDraftImage = next.avatarImage;
+      state.profileDraftFile = null;
+      resetDraft();
+      updateHeaderUserBadge();
+      switchTab(id ? 'start' : 'admin');
+    }
+
+    async function runAdmin(fn, args, message) {
+      const { error } = await sb.rpc(fn, args);
+      if (error) return showToast('Nicht möglich: ' + error.message, 'error');
+      await loadAllData();
+      render();
+      showToast(message);
+    }
+
+    function saveUser(id) {
+      const name = document.getElementById('name-' + id).value.trim();
+      if (!name) return showToast('Name darf nicht leer sein.', 'error');
+      runAdmin('admin_update_user', { target: id, new_name: name, new_role: document.getElementById('role-' + id).value }, 'User gespeichert');
+    }
+
+    function deleteUser(id) {
+      const u = state.users.find(x => x.id === id);
+      const count = state.bookings.filter(b => b.userId === id).length;
+      openConfirmModal('User löschen?', `${u.name} (${u.login}) und ${count} Buchung(en) werden unwiderruflich gelöscht.`,
+        () => runAdmin('admin_delete_user', { target: id }, 'User gelöscht'));
+    }
+
+    function renderAdminView() {
+      const small = 'px-3 py-1.5 rounded-full bg-slate-100 text-xs font-semibold';
+      const field = 'px-3 py-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] text-sm';
+      const card = 'bg-white border border-[#e2e8f0] rounded-2xl p-4 flex flex-wrap items-center gap-2';
+      const users = state.users.map(u => {
+        const self = u.id === state.session.user.id;
+        return `<div class="${card}">
+          <input id="name-${u.id}" value="${escapeHTML(u.name)}" aria-label="Name" class="${field}">
+          <select id="role-${u.id}" aria-label="Rolle" class="${field}" ${self ? 'disabled' : ''}>
+            <option value="user">User</option><option value="admin" ${u.isAdmin ? 'selected' : ''}>Admin</option>
+          </select>
+          <span class="text-xs text-slate-500 flex-1">${escapeHTML(u.login)}</span>
+          <button onclick="saveUser('${u.id}')" class="${small}">Speichern</button>
+          ${self ? '' : `<button onclick="viewAsUser('${u.id}')" class="${small}">Ansehen als</button>
+          <button onclick="deleteUser('${u.id}')" class="${small} text-red-600">Löschen</button>`}
+        </div>`;
+      }).join('');
+      const bookings = [...state.bookings].sort((a, b) => b.start.localeCompare(a.start)).map(b => `<div class="${card}">
+          <span class="flex-1 text-sm"><strong>${escapeHTML(b.name)}</strong>, ${formatCH(b.start)} – ${formatCH(b.end)}<br><span class="text-slate-500">${escapeHTML(b.comment)}</span></span>
+          <button onclick="editBooking('${b.id}')" class="${small}">Bearbeiten</button>
+          <button onclick="requestDeleteBooking('${b.id}')" class="${small} text-red-600">Löschen</button>
+        </div>`).join('');
+      return `<div class="space-y-3"><h2 class="text-xl font-bold">User (${state.users.length})</h2>${users}
+        <h2 class="text-xl font-bold pt-4">Alle Buchungen (${state.bookings.length})</h2>${bookings}</div>`;
+    }
 
     // =========================================================================
     // INITIALISIERUNG
