@@ -923,7 +923,7 @@
       const selDays = daysInclusive(from, to);
       const hits = state.bookings.filter(b => from === to ? b.start <= to && b.end >= from : overlaps(b, from, to));
       const selStatus = hits.length
-        ? 'Schon gebucht: ' + hits.map(b => `${b.name} (${formatCH(b.start)} – ${formatCH(b.end)})`).join(', ')
+        ? 'Schon gebucht:\n' + hits.map(b => `${b.name} (${formatCH(b.start)} – ${formatCH(b.end)})${b.comment ? `: „${b.comment}“` : ''}`).join('\n')
         : 'Alles frei.';
 
       return `
@@ -954,7 +954,7 @@
           <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div aria-live="polite">
               <h3 class="text-base font-bold text-slate-900">${formatCH(from)}${to !== from ? ` – ${formatCH(to)}, ${selDays} Tage` : ''}</h3>
-              <p class="text-sm text-slate-600 mt-1">${escapeHTML(selStatus)}</p>
+              <p class="text-sm text-slate-600 mt-1 whitespace-pre-line">${escapeHTML(selStatus)}</p>
               <p class="text-sm text-[#1a73e8] mt-1">${state.picking ? 'Jetzt den Abreisetag antippen.' : 'Tipp: erst Anreise, dann Abreise antippen.'}</p>
             </div>
             <button onclick="bookWithDates('${from}', '${to}')" class="w-fit px-5 py-2.5 rounded-full bg-[#1a73e8] text-white text-sm font-semibold">Diesen Zeitraum buchen</button>
