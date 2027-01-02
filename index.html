@@ -76,7 +76,7 @@
 
     /* Sicherstellen, dass Bottom-Nav nichts verdeckt */
     .pb-safe-nav {
-      padding-bottom: 9rem;
+      padding-bottom: 6rem;
     }
     /* ===== Dunkles Chalet-Design ===== */
     :root { color-scheme: dark; --bg:#14100d; --card:#211a15; --field:#2c231c; --line:#43362b; --text:#f6f1ea; --soft:#c3b6a8; --ice:#7ff5ee; }
@@ -97,7 +97,7 @@
     .divide-slate-100 > * { border-color: var(--line) !important; }
     #app-content h2 { letter-spacing: -0.01em; }
     button:focus-visible, input:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
-    #fab-book { box-shadow: 0 6px 24px rgba(0,0,0,.6); bottom: calc(5rem + env(safe-area-inset-bottom)); }
+    #fab-book { box-shadow: 0 6px 24px rgba(0,0,0,.6); bottom: calc(1rem + env(safe-area-inset-bottom)); }
     .nav-btn { min-height: 44px; }
     @media (max-width: 520px) { .nav-btn { flex-direction: column; gap: 2px; font-size: 11px; padding-left: 10px; padding-right: 10px; } }
     @media (prefers-reduced-motion: reduce) { .view-fade { animation: none; } }
@@ -150,24 +150,11 @@
         </button>
       </div>
     </div>
-  </header>
-
-  <!-- ==================== MAIN CONTENT ==================== -->
-  <main id="app-content" class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-safe-nav">
-    <!-- Inhalt wird dynamisch per JS gerendert -->
-  </main>
-
-  <!-- ==================== BOTTOM NAVIGATION (FIXED PILL) ==================== -->
-  <nav class="fixed bottom-4 left-0 right-0 z-40 px-3 pointer-events-none">
-    <div class="max-w-fit mx-auto bg-white/95 backdrop-blur-md border border-[#e2e8f0] rounded-full shadow-nav p-1.5 flex items-center gap-1 pointer-events-auto overflow-x-auto max-w-full">
+    <nav class="px-3 pb-2">
+    <div class="max-w-fit mx-auto bg-white/95 backdrop-blur-md border border-[#e2e8f0] rounded-full p-1.5 flex items-center gap-1 pointer-events-auto overflow-x-auto max-w-full">
       <button data-tab="start" onclick="switchTab('start')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
         <span>Start</span>
-      </button>
-
-      <button data-tab="calendar" onclick="switchTab('calendar')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        <span>Kalender</span>
       </button>
 
       <button data-tab="mine" onclick="switchTab('mine')" class="nav-btn flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
@@ -177,11 +164,19 @@
 
       <button data-tab="controlling" id="nav-btn-controlling" onclick="switchTab('controlling')" class="nav-btn flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>Controlling</span>
+        <span>Statistik</span>
       </button>
 
     </div>
   </nav>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main id="app-content" class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-safe-nav">
+    <!-- Inhalt wird dynamisch per JS gerendert -->
+  </main>
+
+  
 
   <button id="fab-book" onclick="fabBook()" class="hidden fixed right-4 bottom-20 z-40 px-5 py-3 rounded-full bg-[#1a73e8] text-white text-sm font-bold shadow-lg">+ Buchen</button>
 
@@ -610,6 +605,7 @@
     }
 
     function switchTab(tabId) {
+      if (tabId === 'calendar') tabId = 'start';
       state.tempPassword = null;
       // Bearbeiten-Modus beim Verlassen beenden
       if (state.activeTab === 'book' && tabId !== 'book' && state.bookingDraft.editingId) resetDraft();
@@ -644,7 +640,7 @@
     }
 
     function fabBook() {
-      if (state.activeTab === 'calendar' && state.selectedEnd) bookWithDates(state.selectedDate, state.selectedEnd);
+      if (state.activeTab === 'start' && state.selectedEnd) bookWithDates(state.selectedDate, state.selectedEnd);
       else switchTab('book');
     }
 
@@ -727,11 +723,10 @@
         return;
       }
       setAppChromeVisible(true);
-      document.getElementById('fab-book').textContent = state.activeTab === 'calendar' && state.selectedEnd
+      document.getElementById('fab-book').textContent = state.activeTab === 'start' && state.selectedEnd
         ? `+ ${formatCH(state.selectedDate).slice(0, 6)} – ${formatCH(state.selectedEnd).slice(0, 6)} buchen` : '+ Buchen';
       switch (state.activeTab) {
         case 'start': root.innerHTML = renderStartView(); break;
-        case 'calendar': root.innerHTML = renderCalendarView(); break;
         case 'book': root.innerHTML = renderBookView(); bindBookFormEvents(); break;
         case 'mine': root.innerHTML = renderMineView(); break;
         case 'controlling': root.innerHTML = renderControllingView(); break;
@@ -765,14 +760,11 @@
 
       return `
         <div class="space-y-6 view-fade">
-          <figure class="max-w-2xl mx-auto">
-            <img src="${HERO}" alt="Hoi. Riemä reservierä! Das verschneite Chalet Riemä mit Hund im Schnee" class="block w-full rounded-2xl" />
-            <figcaption class="mt-2 text-center text-sm text-slate-500">Hoi ${escapeHTML(state.currentUser.name)}! Der Hund hat schon mal Schnee geschaufelt. Angeblich.</figcaption>
-          </figure>
+          
 
           <!-- 3 Info-Karten nebeneinander -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col justify-between gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col justify-between gap-4 md:h-72">
               <div>
                 <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Aktuelle Belegung</div>
                 <div class="text-xl font-extrabold text-slate-900">
@@ -782,12 +774,14 @@
                   ${current ? `${formatCH(current.start)} – ${formatCH(current.end)}` : 'Niemand da. Nicht mal einer, der heizt.'}
                 </p>
               </div>
-              <button onclick="switchTab('calendar')" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
+              <button onclick="document.getElementById('cal').scrollIntoView({behavior:'smooth'})" class="w-fit inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f3f5f8] hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors">
                 Zum Kalender
               </button>
             </div>
 
-            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col justify-between gap-4">
+            <div class="md:h-72 rounded-2xl overflow-hidden"><img src="${HERO}" alt="Hoi. Riemä reservierä! Das verschneite Chalet Riemä mit Hund im Schnee" class="block w-full h-full object-cover object-left" /></div>
+
+            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col justify-between gap-4 md:h-72">
               <div>
                 <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Wann kann ich?</div>
                 <div class="text-lg font-extrabold text-slate-900">
@@ -801,7 +795,7 @@
               </button>
             </div>
 
-            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col justify-between gap-4">
+            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col justify-between gap-4 md:h-72">
               <div>
                 <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Meine Einträge</div>
                 <div class="text-xl font-extrabold text-slate-900">
@@ -814,6 +808,7 @@
               </button>
             </div>
           </div>
+          <div id="cal">${renderCalendarView()}</div>
         </div>
       `;
     }
@@ -1159,7 +1154,26 @@
       render();
     }
 
+    function renderOwnStats() {
+      const year = state.controllingYear;
+      const sum = list => list.reduce((n, b) => n + getDaysInYearForBooking(b, year), 0);
+      const mine = sum(state.bookings.filter(isMine));
+      const total = sum(state.bookings);
+      const share = total ? Math.round(mine / total * 100) : 0;
+      const now = Number(TODAY_ISO.slice(0, 4));
+      const years = [...new Set([now, now + 1, ...state.bookings.filter(isMine).flatMap(b => getYearSplit(b.start, b.end).map(x => x.year))])].sort();
+      const card = (label, value) => `<div class="bg-white border border-[#e2e8f0] rounded-2xl p-5"><div class="text-xs font-bold uppercase text-slate-500 mb-2">${label}</div><div class="text-2xl font-extrabold">${value}</div></div>`;
+      return `<div class="space-y-4 view-fade">
+        <h2 class="text-xl font-bold">Meine Statistik</h2>
+        <div class="flex flex-wrap gap-2">${years.map(y => `<button onclick="setControllingYear(${y})" class="px-4 py-1.5 rounded-full text-sm font-semibold ${y === year ? 'bg-[#1a73e8] text-white' : 'bg-white border border-[#e2e8f0]'}">${y}</button>`).join('')}</div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${card('Meine Tage', mine)}${card('Alle gebuchten Tage', total)}${card('Mein Anteil', share + ' %')}
+        </div>
+      </div>`;
+    }
+
     function renderControllingView() {
+      if (!state.currentUser.isAdmin) return renderOwnStats();
       const year = state.controllingYear;
       const totalDaysInYear = isLeapYear(year) ? 366 : 365;
       const now = Number(TODAY_ISO.slice(0, 4));
@@ -1193,7 +1207,7 @@
         <div class="space-y-6 view-fade">
           <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 class="text-xl font-bold text-slate-900">Controlling & Jahresauswertung</h2>
+              <h2 class="text-xl font-bold text-slate-900">Statistik</h2>
               <p class="text-xs sm:text-sm text-slate-500">Jahresgenaue Tagesabgrenzung über Silvester (01.01. – 31.12.)</p>
             </div>
             <div class="inline-flex bg-[#f3f5f8] p-1 rounded-full border border-[#e2e8f0] w-fit max-w-full flex-wrap">
