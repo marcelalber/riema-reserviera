@@ -243,6 +243,7 @@
         avatarImage: ''
       },
       bookings: [],
+      cancelled: [],
 
       // Kalender-State
       calendarYear: Number(TODAY_ISO.slice(0, 4)),
@@ -290,7 +291,9 @@
         name: r.name,
         start: r.start_date,
         end: r.end_date,
-        comment: r.comment || ''
+        comment: r.comment || '',
+        cancelledAt: r.cancelled_at || null,
+        cancelledBy: r.cancelled_by || null
       };
     }
 
@@ -305,7 +308,9 @@
         if (rErr) throw rErr;
 
         state.users = (profiles || []).map(mapProfile);
-        state.bookings = (reservations || []).map(mapReservation);
+        const all = (reservations || []).map(mapReservation);
+        state.bookings = all.filter(b => !b.cancelledAt);
+        state.cancelled = all.filter(b => b.cancelledAt);
 
         const me = state.users.find(u => u.id === (state.viewAs || state.session.user.id));
         if (me) {
@@ -675,8 +680,27 @@
       switchTab('book');
     }
 
-    function requestDeleteBooking(id) {
+    const dateOf = stamp => new Date(stamp).toLocaleDateString('de-CH', { timeZone: 'Europe/Zurich', day: '2-digit', month: '2-digit', year: 'numeric' });
+
+    function requestCancelBooking(id) {
       const target = state.bookings.find(b => b.id === id);
+      if (!target) return;
+      openConfirmModal('Reservation stornieren?',
+        `${formatCH(target.start)} – ${formatCH(target.end)} wird wieder frei. Der Eintrag bleibt als storniert sichtbar.`,
+        async () => {
+          const { data, error } = await sb.from('reservations')
+            .update({ cancelled_at: new Date().toISOString(), cancelled_by: state.session.user.id })
+            .eq('id', id).select().single();
+          if (error) return showToast('Stornieren fehlgeschlagen: ' + error.message, 'error');
+          state.bookings = state.bookings.filter(b => b.id !== id);
+          state.cancelled.push(mapReservation(data));
+          render();
+          showToast('Storniert. Das Chalet ist wieder frei.', 'info');
+        }, 'Stornieren');
+    }
+
+    function requestDeleteBooking(id) {
+      const target = [...state.bookings, ...state.cancelled].find(b => b.id === id);
       if (!target) return;
       openConfirmModal(
         'Reservation löschen?',
@@ -687,6 +711,7 @@
             if (error) throw error;
             if (!gone.length) throw new Error('keine Berechtigung');
             state.bookings = state.bookings.filter(b => b.id !== id);
+            state.cancelled = state.cancelled.filter(b => b.id !== id);
             showToast('Reservation wurde gelöscht', 'info');
             render();
           } catch (err) {
@@ -1065,6 +1090,16 @@
         });
       });
 
+      const edited = state.bookings.find(b => b.id === state.bookingDraft.editingId);
+      const endOnly = !!edited && state.returnTo !== 'admin' && edited.start <= TODAY_ISO && edited.end >= TODAY_ISO;
+      if (endOnly) {
+        ['book-name', 'book-start', 'book-comment'].forEach(id => {
+          const el = document.getElementById(id);
+          el.disabled = true;
+          el.style.opacity = '.5';
+        });
+        document.getElementById('book-end').min = TODAY_ISO;
+      }
       let overlapOk = false;
       let saving = false;
       form.addEventListener('submit', async (e) => {
@@ -1075,6 +1110,7 @@
           showToast('Bitte gültiges Start- und Enddatum angeben.', 'error');
           return;
         }
+        if (endOnly && end < TODAY_ISO) return showToast('Frühestes Ende ist heute.', 'error');
         const hits = state.bookings.filter(b => b.id !== editingId && overlaps(b, start, end));
         if (hits.length && !overlapOk) {
           openConfirmModal('Überschneidung',
@@ -1140,24 +1176,25 @@
 
     function renderMineView() {
       // Nur eigene, jüngstes Datum zuoberst
-      const list = state.bookings.filter(isMine).sort((a, b) => b.start.localeCompare(a.start));
+      const list = [...state.bookings, ...state.cancelled].filter(isMine).sort((a, b) => b.start.localeCompare(a.start));
 
       return `<div class="space-y-3">
         <h2 class="text-xl font-bold">Meine Buchungen</h2>
       ${list.map(b => {
-          const running = b.start <= TODAY_ISO && b.end >= TODAY_ISO;
-        const over = b.end < TODAY_ISO;
+          const running = !b.cancelledAt && b.start <= TODAY_ISO && b.end >= TODAY_ISO;
+        const cancelled = !!b.cancelledAt;
+        const over = cancelled || b.end < TODAY_ISO;
           const canEdit = state.currentUser.isAdmin || b.userId === state.currentUser.id;
           return `<div class="${over ? 'past-card' : ''} rounded-2xl border p-4 flex flex-wrap items-center gap-3 ${running ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-[#e2e8f0]'}">
-            ${over ? '<div class="past-banner">Vorbei, Schnee von gestern</div>' : ''}
+            ${over ? `<div class="past-banner">${cancelled ? 'Storniert am ' + dateOf(b.cancelledAt) : 'Vorbei, Schnee von gestern'}</div>` : ''}
           <span class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold" style="background-color:${getAvatarColorByName(b.name) || '#1a73e8'}">${getAvatarInner(b.name)}</span>
             <div class="flex-1 min-w-[180px]">
               <div class="font-bold">${escapeHTML(b.name)}${running ? ' (jetzt im Chalet)' : ''}</div>
               <div class="text-sm text-slate-600">${formatCH(b.start)} – ${formatCH(b.end)}, ${daysInclusive(b.start, b.end)} Tage</div>
               <div class="text-xs text-slate-500">${escapeHTML(b.comment)}</div>
             </div>
-            ${canEdit ? `<button onclick="editBooking('${b.id}')" class="px-3 py-1.5 rounded-full bg-slate-100 text-xs font-semibold">Bearbeiten</button>
-            <button onclick="requestDeleteBooking('${b.id}')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-600 text-xs font-semibold">Löschen</button>` : ''}
+            ${canEdit && !over ? `<button onclick="editBooking('${b.id}')" class="px-3 py-1.5 rounded-full bg-slate-100 text-xs font-semibold">${running ? 'Enddatum ändern' : 'Bearbeiten'}</button>
+          ${running ? '' : `<button onclick="requestCancelBooking('${b.id}')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-600 text-xs font-semibold">Stornieren</button>`}` : ''}
           </div>`;
         }).join('') || '<p class="text-sm text-slate-500">Gähnende Leere. Zeit, etwas zu buchen.</p>'}
       </div>`;
@@ -1606,7 +1643,11 @@
           <button onclick="requestDeleteBooking('${b.id}')" class="${small} text-red-600">Löschen</button>
         </div>`).join('');
       return `<div class="space-y-3"><h2 class="text-xl font-bold">User (${state.users.length})</h2>${users}
-        <h2 class="text-xl font-bold pt-4">Alle Buchungen (${state.bookings.length})</h2>${bookings}</div>`;
+        <h2 class="text-xl font-bold pt-4">Alle Buchungen (${state.bookings.length})</h2>${bookings}
+        <h2 class="text-xl font-bold pt-4">Storniert (${state.cancelled.length})</h2>${state.cancelled.map(b => `<div class="${card}">
+          <span class="flex-1 text-sm"><strong>${escapeHTML(b.name)}</strong>, ${formatCH(b.start)} – ${formatCH(b.end)}<br><span class="text-slate-500">Storniert am ${dateOf(b.cancelledAt)} von ${escapeHTML(state.users.find(u => u.id === b.cancelledBy)?.name || 'unbekannt')}</span></span>
+          <button onclick="requestDeleteBooking('${b.id}')" class="${small} text-red-600">Endgültig löschen</button>
+        </div>`).join('')}</div>`;
     }
 
     // =========================================================================
