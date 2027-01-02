@@ -608,8 +608,9 @@
       showToast('Passwort gespeichert. Willkommen zurück!');
     }
 
-    function switchTab(tabId) {
+    function switchTab(tabId, addToHistory = true) {
       if (tabId === 'calendar') tabId = 'start';
+      if (addToHistory && tabId !== state.activeTab) history.pushState({ tab: tabId }, '');
       state.tempPassword = null;
       // Bearbeiten-Modus beim Verlassen beenden
       if (state.activeTab === 'book' && tabId !== 'book' && state.bookingDraft.editingId) resetDraft();
@@ -625,7 +626,7 @@
 
     function cancelEdit() {
       resetDraft();
-      switchTab('mine');
+      switchTab(state.returnTo || 'mine');
     }
 
     const isMine = b => b.userId === state.currentUser.id || b.name.toLowerCase() === state.currentUser.name.toLowerCase();
@@ -670,6 +671,7 @@
         end: target.end,
         comment: target.comment || ''
       };
+      state.returnTo = state.activeTab === 'admin' ? 'admin' : 'mine';
       switchTab('book');
     }
 
@@ -1064,6 +1066,7 @@
       });
 
       let overlapOk = false;
+      let saving = false;
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         syncDraft();
@@ -1080,6 +1083,11 @@
           return;
         }
         overlapOk = false;
+        if (saving) return;
+        saving = true;
+        const saveButton = form.querySelector('button[type="submit"]');
+        saveButton.disabled = true;
+        saveButton.textContent = 'Speichert...';
         try {
           if (editingId) {
             const { data, error } = await sb
@@ -1114,9 +1122,13 @@
             end: addDays(end, 5),
             comment: ''
           };
-          switchTab('mine');
+          switchTab(editingId ? state.returnTo || 'mine' : 'mine');
         } catch (err) {
           showToast('Speichern fehlgeschlagen: ' + (err.message || err), 'error');
+        } finally {
+          saving = false;
+          saveButton.disabled = false;
+          saveButton.textContent = 'Speichern';
         }
       });
     }
@@ -1611,6 +1623,12 @@
         console.error('Auth-Init-Fehler:', err);
       } finally {
         state.authLoading = false;
+        history.replaceState({ tab: state.activeTab }, '');
+        window.addEventListener('popstate', (e) => {
+          if (!state.session || mustChangePassword()) return;
+          closeConfirmModal();
+          switchTab(e.state?.tab || 'start', false);
+        });
         document.getElementById('header-date-badge').textContent = formatCH(TODAY_ISO);
         updateHeaderUserBadge();
         updateNavButtons();
