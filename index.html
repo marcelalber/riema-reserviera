@@ -105,6 +105,7 @@
     .past-card > :not(.past-banner) { filter: grayscale(1); opacity: .6; }
     .past-banner { flex-basis: 100%; margin: -1rem -1rem 0; padding: 6px 16px; text-align: center; font-size: 12px; font-weight: 800; color: var(--text);
       background: repeating-linear-gradient(-45deg, #5a4a3c 0 12px, #4a3c30 12px 24px); }
+    .mine-day { border: 3px solid #4ade80 !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased">
@@ -880,7 +881,7 @@
         }
 
         cells.push(`
-          <button onclick="selectCalendarDay('${iso}')" class="h-16 sm:h-20 min-w-0 rounded-xl border ${cls} ${isSelected ? 'ring-2 ring-[#1a73e8] ring-offset-1' : ''} flex flex-col items-center justify-center gap-0.5 p-0 transition-all">
+          <button onclick="selectCalendarDay('${iso}')" class="h-16 sm:h-20 min-w-0 rounded-xl border ${cls} ${matches.some(isMine) ? 'mine-day' : ''} ${isSelected ? 'ring-2 ring-[#1a73e8] ring-offset-1' : ''} flex flex-col items-center justify-center gap-0.5 p-0 transition-all">
             <span class="text-xs sm:text-sm font-bold">${d}</span>
             ${label}
           </button>
@@ -907,6 +908,7 @@
               <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600">
                 <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#0288d1]"></span>Belegt</span>
                 <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#f57c00]"></span>Doppelbelegung</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full mine-day"></span>Meine</span>
                 <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-white border border-slate-300"></span>Frei</span>
               </div>
             </div>
@@ -1154,6 +1156,14 @@
       render();
     }
 
+    function occupiedDays(year) {
+      const days = new Set();
+      state.bookings.forEach(b => {
+        for (let d = b.start; d <= b.end; d = addDays(d, 1)) if (d.startsWith(year + '-')) days.add(d);
+      });
+      return days.size;
+    }
+
     function renderOwnStats() {
       const year = state.controllingYear;
       const sum = list => list.reduce((n, b) => n + getDaysInYearForBooking(b, year), 0);
@@ -1166,8 +1176,8 @@
       return `<div class="space-y-4 view-fade">
         <h2 class="text-xl font-bold">Meine Statistik</h2>
         <div class="flex flex-wrap gap-2">${years.map(y => `<button onclick="setControllingYear(${y})" class="px-4 py-1.5 rounded-full text-sm font-semibold ${y === year ? 'bg-[#1a73e8] text-white' : 'bg-white border border-[#e2e8f0]'}">${y}</button>`).join('')}</div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          ${card('Meine Tage', mine)}${card('Alle gebuchten Tage', total)}${card('Mein Anteil', share + ' %')}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${card('Meine Tage', mine)}${card('Alle gebuchten Tage', total)}${card('Mein Anteil', share + ' %')}${card('Auslastung gesamt', Math.round(occupiedDays(year) / (isLeapYear(year) ? 366 : 365) * 100) + ' % <span class="text-sm font-semibold text-slate-500">(' + occupiedDays(year) + ' Tage)</span>')}
         </div>
       </div>`;
     }
@@ -1201,14 +1211,13 @@
       });
 
       const rows = Object.values(byParty).sort((a, b) => b.days - a.days);
-      const rate = totalDaysInYear > 0 ? ((totalBookedDays / totalDaysInYear) * 100).toFixed(1).replace('.', ',') : '0,0';
+      const rate = totalDaysInYear > 0 ? ((occupiedDays(year) / totalDaysInYear) * 100).toFixed(1).replace('.', ',') : '0,0';
 
       return `
         <div class="space-y-6 view-fade">
           <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="text-xl font-bold text-slate-900">Statistik</h2>
-              <p class="text-xs sm:text-sm text-slate-500">Jahresgenaue Tagesabgrenzung über Silvester (01.01. – 31.12.)</p>
             </div>
             <div class="inline-flex bg-[#f3f5f8] p-1 rounded-full border border-[#e2e8f0] w-fit max-w-full flex-wrap">
               ${years.map(y => `
@@ -1219,22 +1228,16 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 shadow-soft">
               <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Belegte Tage ${year}</div>
-              <div class="text-2xl font-extrabold text-slate-900">${totalBookedDays} Tage</div>
+              <div class="text-2xl font-extrabold text-slate-900">${occupiedDays(year)} Tage</div>
               <p class="text-sm text-slate-500 mt-1">von ${totalDaysInYear} Tagen</p>
             </div>
             <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 shadow-soft">
               <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Auslastungsquote</div>
               <div class="text-2xl font-extrabold text-[#1a73e8]">${rate} %</div>
               <p class="text-sm text-slate-500 mt-1">im Jahr ${year}</p>
-            </div>
-            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-5 shadow-soft">
-              <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Silvester-Abgrenzung</div>
-              <div class="text-sm font-semibold text-slate-800">
-                ${splitNotes.length > 0 ? splitNotes.map(n => escapeHTML(n)).join('<br/>') : `Keine Jahreswechsel-Buchung in ${year}`}
-              </div>
             </div>
           </div>
 
@@ -1259,7 +1262,6 @@
                           ${getAvatarInner(r.name)}
                         </span>
                         <span>${escapeHTML(r.name)}</span>
-                        ${r.hasSplit ? `<span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-semibold">inkl. Silvester-Split</span>` : ''}
                       </td>
                       <td class="py-3 px-3 text-slate-700">${r.bookings}</td>
                       <td class="py-3 px-3 font-bold text-slate-900">${r.days} T.</td>
