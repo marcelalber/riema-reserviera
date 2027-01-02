@@ -234,6 +234,7 @@
       session: null,
       authLoading: true,
       activeTab: 'start',
+      adminFilter: { q: '', year: '', status: '' },
       viewAs: null, // User-ID, wenn ein Admin die Ansicht eines anderen prüft
       users: [],
       currentUser: {
@@ -1560,7 +1561,7 @@
 
     document.addEventListener('visibilitychange', async () => {
       // Im Profil nicht neu laden, sonst gehen ungespeicherte Eingaben verloren
-      if (document.visibilityState !== 'visible' || !state.session || state.activeTab === 'profile' || mustChangePassword()) return;
+      if (document.visibilityState !== 'visible' || !state.session || ['profile', 'admin'].includes(state.activeTab) || mustChangePassword()) return;
       await loadAllData();
       if (state.activeTab !== 'book') render();
       else document.getElementById('preview-table-body').innerHTML = previewRowsHTML();
@@ -1640,17 +1641,74 @@
           ${state.tempPassword?.id === u.id ? `<p class="w-full text-sm">Neues Passwort (jetzt notieren): <code class="font-bold select-all">${state.tempPassword.password}</code></p>` : ''}
         </div>`;
       }).join('');
-      const bookings = [...state.bookings].sort((a, b) => b.start.localeCompare(a.start)).map(b => `<div class="${card}">
-          <span class="flex-1 text-sm"><strong>${escapeHTML(b.name)}</strong>, ${formatCH(b.start)} – ${formatCH(b.end)}<br><span class="text-slate-500">${escapeHTML(b.comment)}</span></span>
-          <button onclick="editBooking('${b.id}')" class="${small}">Bearbeiten</button>
-          <button onclick="requestDeleteBooking('${b.id}')" class="${small} text-red-600">Löschen</button>
+      const f = state.adminFilter;
+      const all = [...state.bookings, ...state.cancelled];
+      const years = [...new Set(all.flatMap(b => getYearSplit(b.start, b.end).map(x => x.year)))].sort();
+      const select = (key, label, options) => `<select aria-label="${label}" class="${field}" onchange="setAdminFilter('${key}', this.value)">${options.map(([v, t]) => `<option value="${v}" ${f[key] === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+      return `<div class="space-y-3">
+        <h2 class="text-xl font-bold">Neuer User</h2>
+        <form onsubmit="createUser(event)" class="${card}">
+          <input id="new-name" required placeholder="Name" aria-label="Name" class="${field}">
+          <input id="new-email" type="email" required placeholder="E-Mail" aria-label="E-Mail" class="${field}">
+          <select id="new-role" aria-label="Rolle" class="${field}"><option value="user">User</option><option value="admin">Admin</option></select>
+          <button type="submit" class="px-4 py-2 rounded-full bg-[#1a73e8] text-white text-sm font-semibold">Anlegen</button>
+        </form>
+        <h2 class="text-xl font-bold pt-4">User (${state.users.length})</h2>${users}
+        <h2 class="text-xl font-bold pt-4">Buchungen</h2>
+        <div class="flex flex-wrap gap-2">
+          <input type="search" value="${escapeHTML(f.q)}" placeholder="Name oder Kommentar" aria-label="Suchen" class="${field} flex-1" oninput="setAdminFilter('q', this.value)">
+          ${select('year', 'Jahr', [['', 'Alle Jahre'], ...years.map(y => [y, y])])}
+          ${select('status', 'Status', [['', 'Alle Status'], ['kommend', 'Kommend'], ['läuft', 'Läuft'], ['vergangen', 'Vergangen'], ['storniert', 'Storniert']])}
+        </div>
+        <div id="admin-bookings" class="space-y-3">${adminBookingsHTML()}</div>
+      </div>`;
+    }
+
+    function bookingStatus(b) {
+      if (b.cancelledAt) return 'storniert';
+      if (b.end < TODAY_ISO) return 'vergangen';
+      return b.start > TODAY_ISO ? 'kommend' : 'läuft';
+    }
+
+    function setAdminFilter(key, value) {
+      state.adminFilter[key] = value;
+      document.getElementById('admin-bookings').innerHTML = adminBookingsHTML();
+    }
+
+    function adminBookingsHTML() {
+      const { q, year, status } = state.adminFilter;
+      const small = 'px-3 py-1.5 rounded-full bg-slate-100 text-xs font-semibold';
+      const list = [...state.bookings, ...state.cancelled]
+        .filter(b => (!q || `${b.name} ${b.comment}`.toLowerCase().includes(q.toLowerCase()))
+          && (!year || getDaysInYearForBooking(b, Number(year)) > 0)
+          && (!status || bookingStatus(b) === status))
+        .sort((a, b) => b.start.localeCompare(a.start));
+      return `<p class="text-sm text-slate-500">${list.length} Treffer</p>` + list.map(b => `<div class="bg-white border border-[#e2e8f0] rounded-2xl p-4 flex flex-wrap items-center gap-2">
+          <span class="flex-1 text-sm"><strong>${escapeHTML(b.name)}</strong>, ${formatCH(b.start)} – ${formatCH(b.end)} (${bookingStatus(b)})<br>
+          <span class="text-slate-500">${b.cancelledAt ? `Storniert am ${dateOf(b.cancelledAt)} von ${escapeHTML(state.users.find(u => u.id === b.cancelledBy)?.name || 'unbekannt')}` : escapeHTML(b.comment)}</span></span>
+          ${b.cancelledAt ? '' : `<button onclick="editBooking('${b.id}')" class="${small}">Bearbeiten</button>`}
+          <button onclick="requestDeleteBooking('${b.id}')" class="${small} text-red-600">${b.cancelledAt ? 'Endgültig löschen' : 'Löschen'}</button>
         </div>`).join('');
-      return `<div class="space-y-3"><h2 class="text-xl font-bold">User (${state.users.length})</h2>${users}
-        <h2 class="text-xl font-bold pt-4">Alle Buchungen (${state.bookings.length})</h2>${bookings}
-        <h2 class="text-xl font-bold pt-4">Storniert (${state.cancelled.length})</h2>${state.cancelled.map(b => `<div class="${card}">
-          <span class="flex-1 text-sm"><strong>${escapeHTML(b.name)}</strong>, ${formatCH(b.start)} – ${formatCH(b.end)}<br><span class="text-slate-500">Storniert am ${dateOf(b.cancelledAt)} von ${escapeHTML(state.users.find(u => u.id === b.cancelledBy)?.name || 'unbekannt')}</span></span>
-          <button onclick="requestDeleteBooking('${b.id}')" class="${small} text-red-600">Endgültig löschen</button>
-        </div>`).join('')}</div>`;
+    }
+
+    async function createUser(event) {
+      event.preventDefault();
+      const button = event.target.querySelector('button');
+      button.disabled = true;
+      const { data, error } = await sb.functions.invoke('create-user', { body: {
+        name: document.getElementById('new-name').value.trim(),
+        email: document.getElementById('new-email').value.trim(),
+        role: document.getElementById('new-role').value
+      } });
+      if (error) {
+        const detail = await error.context?.json?.().catch(() => null);
+        button.disabled = false;
+        return showToast('Nicht angelegt: ' + (detail?.error || error.message), 'error');
+      }
+      state.tempPassword = { id: data.id, password: data.password };
+      await loadAllData();
+      render();
+      showToast('User angelegt. Passwort steht in seiner Karte.');
     }
 
     // =========================================================================
